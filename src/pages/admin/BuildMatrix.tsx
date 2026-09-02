@@ -1,0 +1,459 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import {
+  DAY_KEYS,
+  DAY_LABELS,
+  MEAL_LABELS,
+  MEAL_LIBRARY,
+  SNACK_LIBRARY,
+  FRUIT_LIBRARY,
+  TEA_LIBRARY,
+  MEAL_TYPES,
+  OTHER_MEAL,
+  STATIC_CLINICAL_DIRECTIVES,
+  createEmptySchedule,
+} from '../../lib/constants'
+import { getMockClients, type ClientRecord } from '../../lib/store'
+import { api } from '../../lib/api'
+import type { DayKey, MealType, Schedule, PlanFeatures, CalorieInfo } from '../../lib/types'
+import { Button, Card, Input } from '../../components/ui'
+
+const DEFAULT_FEATURES: PlanFeatures = {
+  groceryList: false,
+  groceryListContent: '',
+  recipes: false,
+  recipesContent: '',
+  mealPrep: false,
+  mealPrepContent: '',
+  exercise: false,
+  exerciseContent: '',
+  guidelines: false,
+  guidelinesContent: '',
+  portionGuide: false,
+  portionGuideContent: '',
+  lifestyleCoaching: false,
+  lifestyleCoachingContent: '',
+}
+
+const FEATURE_META: { key: keyof PlanFeatures; label: string; toggleKey: string; contentKey: string }[] = [
+  { key: 'guidelines', label: 'Dietary Guidelines', toggleKey: 'guidelines', contentKey: 'guidelinesContent' },
+  { key: 'portionGuide', label: 'Portion Size Guide', toggleKey: 'portionGuide', contentKey: 'portionGuideContent' },
+  { key: 'groceryList', label: 'Grocery Shopping List', toggleKey: 'groceryList', contentKey: 'groceryListContent' },
+  { key: 'recipes', label: 'Healthy Recipe Ideas', toggleKey: 'recipes', contentKey: 'recipesContent' },
+  { key: 'mealPrep', label: 'Meal Prep Tips', toggleKey: 'mealPrep', contentKey: 'mealPrepContent' },
+  { key: 'exercise', label: 'Exercise Recommendations', toggleKey: 'exercise', contentKey: 'exerciseContent' },
+  { key: 'lifestyleCoaching', label: 'Lifestyle & Habit Coaching', toggleKey: 'lifestyleCoaching', contentKey: 'lifestyleCoachingContent' },
+]
+
+function base64ToBlob(base64: string, type = 'application/pdf'): Blob {
+  const bin = atob(base64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type })
+}
+
+function calculateCalories(
+  gender: string,
+  age: number,
+  heightCm: number,
+  weightKg: number,
+): CalorieInfo {
+  let bmr: number
+  if (gender === 'male') {
+    bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + 5
+  } else {
+    bmr = 10 * weightKg + 6.25 * heightCm - 5 * age - 161
+  }
+  const tdee = Math.round(bmr * 1.55)
+  let recommendation: string
+  if (tdee < 1800) recommendation = 'Weight maintenance: ~' + tdee + ' kcal/day'
+  else if (tdee < 2200) recommendation = 'Moderate deficit: ~' + (tdee - 300) + ' kcal/day'
+  else recommendation = 'Standard plan: ~' + tdee + ' kcal/day'
+  return { bmr: Math.round(bmr), tdee, recommendation }
+}
+
+export function BuildMatrix() {
+  const { id } = useParams<{ id: string }>()
+  const [record, setRecord] = useState<ClientRecord | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [sandbox, setSandbox] = useState(false)
+  const [schedule, setSchedule] = useState<Schedule>(createEmptySchedule)
+  const [features, setFeatures] = useState<PlanFeatures>(DEFAULT_FEATURES)
+  const [calories, setCalories] = useState<CalorieInfo>({ bmr: 0, tdee: 0, recommendation: '' })
+  const [generating, setGenerating] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [downloadUrl, setDownloadUrl] = useState('')
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const res = await api<{ client: ClientRecord['client']; assessment: ClientRecord['assessment']; plan: ClientRecord['plan'] }>(
+          `/admin/clients/${id}`,
+        )
+        if (!active) return
+        const record: ClientRecord = { client: res.client, transaction: null, assessment: res.assessment, plan: res.plan }
+        setRecord(record)
+        setSchedule(record.plan?.schedule ?? createEmptySchedule())
+        setFeatures((prev) => ({ ...prev, ...(record.plan?.features ?? {}) }))
+        if (record.plan?.calories?.bmr) {
+          setCalories(record.plan.calories)
+        }
+        setSandbox(false)
+      } catch {
+        if (!active) return
+        const found = getMockClients().find((r) => r.client.clientId === id) ?? null
+        setRecord(found)
+        setSchedule(found?.plan?.schedule ?? createEmptySchedule())
+        setSandbox(true)
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  const constraints = useMemo(() => {
+    const list: string[] = []
+    const assessment = record?.assessment
+    if (assessment) {
+      if (
+        assessment.medicalConditions.includes('Hypertension') ||
+        assessment.medicalConditions.includes('Prediabetes')
+      ) {
+        list.push('Restrict oil to 2-3 tbsp canola/olive oil daily')
+        list.push('Limit sodium to < 2000 mg/day')
+      }
+      if (assessment.medicalConditions.includes('High Cholesterol')) {
+        list.push('Prioritise unsaturated fats; limit egg yolks to 3/week')
+      }
+      if (assessment.medicalConditions.includes('PCOS')) {
+        list.push('Keep glycaemic load low; pair carbs with protein')
+      }
+      if (assessment.medicalConditions.includes('Gout')) {
+        list.push('Avoid organ meats and limit purine-rich seafood')
+      }
+      if (assessment.calculated_bmi >= 30) {
+        list.push('Portion cap: proteins at palm-size, carbs at fist-size')
+      }
+    }
+    return list
+  }, [record])
+
+  useEffect(() => {
+    if (!record?.assessment) return
+    const a = record.assessment
+    if (a.height_cm && a.weight_kg && a.calculated_age) {
+      const calc = calculateCalories(
+        a.gender ?? 'other',
+        a.calculated_age,
+        a.height_cm,
+        a.weight_kg,
+      )
+      setCalories(calc)
+    }
+  }, [record])
+
+  function setMeal(day: DayKey, meal: MealType, value: string) {
+    setSaved(false)
+    const v = value === OTHER_MEAL ? '' : value
+    setSchedule((prev) => ({ ...prev, [day]: { ...prev[day], [meal]: v } }))
+  }
+
+  function toggleFeature(key: keyof PlanFeatures) {
+    setSaved(false)
+    setFeatures((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  function setFeatureContent(key: string, value: string) {
+    setSaved(false)
+    setFeatures((prev) => ({ ...prev, [key]: value }))
+  }
+
+  async function handleSave() {
+    if (!record) return
+    setSaving(true)
+    try {
+      await api(`/admin/clients/${record.client.clientId}/plan`, {
+        method: 'PUT',
+        body: JSON.stringify({ schedule, features, calories }),
+      })
+      setSaved(true)
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not save the plan.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleGenerate() {
+    if (!record) return
+    const missing: string[] = []
+    for (const day of DAY_KEYS) {
+      for (const meal of MEAL_TYPES) {
+        if (!schedule[day][meal]) missing.push(`${DAY_LABELS[day]} ${MEAL_LABELS[meal]}`)
+      }
+    }
+    if (missing.length > 0) {
+      window.alert(`Assign meals to: ${missing.join(', ')}`)
+      return
+    }
+
+    setGenerating(true)
+    try {
+      const res = await api<{ pdfUrl?: string; pdf?: string }>('/generate-pdf', {
+        method: 'POST',
+        body: JSON.stringify({
+          clientId: record.client.clientId,
+          schedule,
+          constraints,
+          features,
+          calories,
+        }),
+      })
+      if (res.pdfUrl) {
+        setDownloadUrl(res.pdfUrl)
+      } else if (res.pdf) {
+        setDownloadUrl(URL.createObjectURL(base64ToBlob(res.pdf)))
+      } else {
+        throw new Error('No PDF was returned.')
+      }
+    } catch (err) {
+      setDownloadUrl('')
+      window.alert(
+        err instanceof Error ? err.message : 'PDF generation failed. Check the API server logs.',
+      )
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <span className="page-loader-spin" />
+      </div>
+    )
+  }
+
+  if (!record) {
+    return (
+      <Card>
+        <h3>Client not found</h3>
+        <p className="muted" style={{ marginTop: 8 }}>
+          No registry entry matches this identifier.
+        </p>
+        <Link to="/admin/clients" className="btn btn-secondary" style={{ marginTop: 16 }}>
+          Back to registry
+        </Link>
+      </Card>
+    )
+  }
+
+  if (!record.assessment) {
+    return (
+      <Card>
+        <h3>Assessment pending</h3>
+        <p className="muted" style={{ marginTop: 8 }}>
+          {record.client.fullName} has confirmed payment but has not completed
+          the clinical intake. A plan cannot be built until the assessment exists.
+        </p>
+        <Link to="/admin/clients" className="btn btn-secondary" style={{ marginTop: 16 }}>
+          Back to registry
+        </Link>
+      </Card>
+    )
+  }
+
+  const assessment = record.assessment
+
+  return (
+    <div>
+      <div className="section-title row-between">
+        <div>
+          <h2>Build · {record.client.fullName}</h2>
+          <p className="muted">
+            BMI {assessment.calculated_bmi} ·{' '}
+            {assessment.medicalConditions.length
+              ? assessment.medicalConditions.join(', ')
+              : 'no medical constraints'}
+          </p>
+        </div>
+        <Link to="/admin/clients" className="btn btn-secondary">
+          Registry
+        </Link>
+      </div>
+
+      {sandbox && (
+        <div className="alert alert-info" style={{ marginBottom: 20 }}>
+          Live database not connected — showing sample data. Start the API server with
+          MONGODB_URI set to save plans and generate PDFs against real records.
+        </div>
+      )}
+
+      <div className="grid grid-2 align-start">
+        <Card
+          title="7-Day Meal Matrix"
+          subtitle="Map meals from the library to each slot. Empty slots block generation."
+        >
+          <div style={{ overflowX: 'auto' }}>
+            <datalist id="meal-library">
+              {MEAL_LIBRARY.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <datalist id="snack-library">
+              {SNACK_LIBRARY.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <datalist id="fruit-library">
+              {FRUIT_LIBRARY.map((f) => (
+                <option key={f} value={f} />
+              ))}
+            </datalist>
+            <datalist id="tea-library">
+              {TEA_LIBRARY.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+            <table className="matrix">
+              <thead>
+                <tr>
+                  <th></th>
+                  {DAY_KEYS.map((day) => (
+                    <th key={day}>{DAY_LABELS[day]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {MEAL_TYPES.map((meal) => (
+                  <tr key={meal}>
+                    <td className="meal-head">{MEAL_LABELS[meal]}</td>
+                    {DAY_KEYS.map((day) => (
+                      <td key={day}>
+                        <Input
+                          list={
+                            meal === 'snack' ? 'snack-library'
+                            : meal === 'fruit' ? 'fruit-library'
+                            : meal === 'tea' ? 'tea-library'
+                            : 'meal-library'
+                          }
+                          value={schedule[day][meal]}
+                          onChange={(e) => setMeal(day, meal, e.target.value)}
+                          placeholder="Type or pick…"
+                          style={{ fontSize: '0.75rem', width: '100%', boxSizing: 'border-box' }}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <div>
+          {calories.bmr > 0 && (
+            <Card title="Calorie Estimate" subtitle="Mifflin-St Jeor equation · activity factor 1.55">
+              <div className="stack" style={{ gap: 12 }}>
+                <div className="row-between">
+                  <span className="muted small">BMR</span>
+                  <strong>{calories.bmr} kcal/day</strong>
+                </div>
+                <div className="row-between">
+                  <span className="muted small">TDEE (est.)</span>
+                  <strong>{calories.tdee} kcal/day</strong>
+                </div>
+                <div className="alert alert-info" style={{ marginTop: 0 }}>
+                  {calories.recommendation}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          <Card
+            title="Clinical Constraints"
+            subtitle="Injected into the generated document. Derived from the assessment."
+          >
+            <ul className="plan-list">
+              {constraints.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+              {assessment.medicalConditions.length === 0 && (
+                <li>Standard plan — no condition-specific restrictions.</li>
+              )}
+            </ul>
+          </Card>
+
+          <Card
+            title="Feature Sections"
+            subtitle="Toggle optional sections on/off. Enter content when enabled."
+          >
+            <div className="feature-toggles">
+              {FEATURE_META.map((f) => (
+                <div key={f.key} className="feature-toggle-row">
+                  <label className="toggle-label">
+                    <input
+                      type="checkbox"
+                      checked={!!features[f.toggleKey as keyof PlanFeatures]}
+                      onChange={() => toggleFeature(f.toggleKey as keyof PlanFeatures)}
+                    />
+                    <span className="toggle-switch" />
+                    <span className="toggle-text">{f.label}</span>
+                  </label>
+                  {!!features[f.toggleKey as keyof PlanFeatures] && (
+                    <textarea
+                      className="feature-content-input"
+                      value={(features[f.contentKey as keyof PlanFeatures] as string) ?? ''}
+                      onChange={(e) => setFeatureContent(f.contentKey, e.target.value)}
+                      placeholder={`Enter ${f.label.toLowerCase()} content…`}
+                      rows={3}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card
+            title="Static Clinical Directives"
+            subtitle="Automatically embedded into every PDF footer."
+          >
+            <ul className="plan-list">
+              {STATIC_CLINICAL_DIRECTIVES.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card title="Document">
+            <div className="row" style={{ gap: 10 }}>
+              <Button onClick={handleSave} disabled={saving} variant="secondary">
+                {saving ? 'Saving…' : 'Save plan'}
+              </Button>
+              <Button onClick={handleGenerate} disabled={generating} className="btn-block">
+                {generating ? 'Generating…' : 'Generate Document'}
+              </Button>
+            </div>
+            {saved && (
+              <p className="small muted" style={{ marginTop: 8 }}>
+                Plan saved to the registry.
+              </p>
+            )}
+            {downloadUrl && (
+              <a href={downloadUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 12 }}>
+                <Button variant="secondary" className="btn-block">
+                  Download PDF
+                </Button>
+              </a>
+            )}
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}

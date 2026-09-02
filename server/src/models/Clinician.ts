@@ -1,0 +1,15 @@
+import { Schema, model, type InferSchemaType } from 'mongoose'
+
+const clinicianSchema = new Schema(
+  {
+    name: { type: String, default: 'Clinician' },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    role: { type: String, default: 'dietitian' },
+  },
+  { timestamps: true },
+)
+
+export type Clinician = InferSchemaType<typeof clinicianSchema>
+
+export const ClinicianModel = model('Clinician', clinicianSchema)

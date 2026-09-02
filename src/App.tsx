@@ -1,0 +1,79 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { AdminLayout, PublicLayout } from './components/layout'
+import { ProtectedRoute } from './lib/ProtectedRoute'
+
+const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })))
+const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })))
+const Contact = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })))
+const Pricing = lazy(() => import('./pages/Pricing').then((m) => ({ default: m.Pricing })))
+const Intake = lazy(() => import('./pages/Intake').then((m) => ({ default: m.Intake })))
+const IntakeSuccess = lazy(() =>
+  import('./pages/IntakeSuccess').then((m) => ({ default: m.IntakeSuccess })),
+)
+const PaymentCallback = lazy(() =>
+  import('./pages/PaymentCallback').then((m) => ({ default: m.PaymentCallback })),
+)
+const AdminLogin = lazy(() =>
+  import('./pages/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })),
+)
+const Clients = lazy(() => import('./pages/admin/Clients').then((m) => ({ default: m.Clients })))
+const BuildMatrix = lazy(() =>
+  import('./pages/admin/BuildMatrix').then((m) => ({ default: m.BuildMatrix })),
+)
+const FollowUp = lazy(() =>
+  import('./pages/admin/FollowUp').then((m) => ({ default: m.FollowUp })),
+)
+
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+function PageLoader() {
+  return (
+    <div className="page-loader" role="status" aria-label="Loading page">
+      <span className="page-loader-spin" />
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/intake" element={<Intake />} />
+            <Route path="/intake/success" element={<IntakeSuccess />} />
+            <Route path="/payment/callback" element={<PaymentCallback />} />
+          </Route>
+
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          <Route
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/admin/clients" element={<Clients />} />
+            <Route path="/admin/build/:id" element={<BuildMatrix />} />
+            <Route path="/admin/follow-up" element={<FollowUp />} />
+          </Route>
+
+          <Route path="*" element={<Landing />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}

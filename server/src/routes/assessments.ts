@@ -1,0 +1,96 @@
+import { randomUUID } from 'node:crypto'
+import { Router } from 'express'
+import { z } from 'zod'
+import { AssessmentModel } from '../models/Assessment.js'
+import { ClientModel } from '../models/Client.js'
+import { TransactionModel } from '../models/Transaction.js'
+import { hasMongo } from '../config/env.js'
+
+const assessmentSchema = z.object({
+  clientId: z.string().min(1),
+  reference: z.string().optional(),
+  fullName: z.string().min(1),
+  email: z.string().email(),
+  phone: z.string().optional(),
+  height_cm: z.number().min(1),
+  weight_kg: z.number().min(1),
+  calculated_bmi: z.number().optional(),
+  systolicBp: z.number().nullable().optional(),
+  diastolicBp: z.number().nullable().optional(),
+  medicalConditions: z.array(z.string()).default([]),
+  allergies: z.array(z.string()).default([]),
+  aversions: z.string().optional(),
+  preferredProteins: z.array(z.string()).default([]),
+  completed: z.boolean().default(true),
+})
+
+export const assessmentsRouter = Router()
+
+assessmentsRouter.post('/', async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured (MONGODB_URI).' })
+      return
+    }
+    const parsed = assessmentSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const data = parsed.data
+
+    const paid = await TransactionModel.exists({
+      clientId: data.clientId,
+      status: 'success',
+    })
+    if (!paid) {
+      res.status(402).json({ error: 'Payment must be confirmed before assessment is accepted.' })
+      return
+    }
+
+    const bmi =
+      data.calculated_bmi ??
+      Math.round((data.weight_kg / Math.pow(data.height_cm / 100, 2)) * 10) / 10
+
+    const assessmentId = `a-${randomUUID().slice(0, 12)}`
+    await AssessmentModel.updateOne(
+      { clientId: data.clientId },
+      {
+        $set: {
+          assessmentId,
+          clientId: data.clientId,
+          reference: data.reference ?? '',
+          fullName: data.fullName,
+          email: data.email.toLowerCase(),
+          phone: data.phone ?? '',
+          height_cm: data.height_cm,
+          weight_kg: data.weight_kg,
+          calculated_bmi: bmi,
+          systolicBp: data.systolicBp ?? null,
+          diastolicBp: data.diastolicBp ?? null,
+          medicalConditions: data.medicalConditions,
+          allergies: data.allergies,
+          aversions: data.aversions ?? '',
+          preferredProteins: data.preferredProteins,
+          completed: data.completed,
+        },
+      },
+      { upsert: true },
+    )
+
+    await ClientModel.updateOne(
+      { clientId: data.clientId },
+      {
+        $set: {
+          fullName: data.fullName,
+          email: data.email.toLowerCase(),
+          phone: data.phone ?? '',
+        },
+      },
+    )
+
+    res.json({ assessmentId, clientId: data.clientId, calculated_bmi: bmi })
+  } catch (err) {
+    next(err)
+  }
+})
