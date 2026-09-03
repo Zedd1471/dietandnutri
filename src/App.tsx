@@ -57,7 +57,7 @@ export default function App() {
             <Route path="/payment/callback" element={<PaymentCallback />} />
           </Route>
 
-          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminLogin />} />
 
           <Route
             element={

@@ -79,7 +79,7 @@ export function AdminLayout() {
 
   function handleLogout() {
     logoutAdmin()
-    navigate('/admin/login', { replace: true })
+    navigate('/admin', { replace: true })
   }
 
   return (
