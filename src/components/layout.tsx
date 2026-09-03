@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { logoutAdmin } from '../lib/auth'
 import { AnimatedOutlet } from './motion'
+import { ThemeToggle } from './ThemeToggle'
 import brandLogo from '../assets/DN logo.png'
 
 function useScrolled(threshold = 8): boolean {
