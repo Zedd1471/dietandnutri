@@ -43,9 +43,6 @@ export function PublicLayout() {
             <Link to="/about">About</Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/contact">Contact</Link>
-            <Link to="/admin/login" className="btn btn-secondary" style={{ padding: '9px 16px' }}>
-              Clinician Login
-            </Link>
           </nav>
           <button
             type="button"
