@@ -71,6 +71,9 @@ export function PublicLayout() {
           <Link to="/contact" style={{ color: 'var(--color-primary)' }}>Contact us</Link>
         </p>
       </footer>
+      <div className="theme-toggle-floating">
+        <ThemeToggle />
+      </div>
     </>
   )
 }
