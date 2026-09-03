@@ -201,7 +201,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: 80px;
 }
 
 .brand {
@@ -218,8 +218,8 @@ a:hover {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 63px;
+  height: 63px;
   border-radius: 10px;
   object-fit: contain;
 }
