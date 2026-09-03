@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { logoutAdmin } from '../lib/auth'
 import { AnimatedOutlet } from './motion'
 import { ThemeToggle } from './ThemeToggle'
+import brandLogo from '../assets/DN logo.png'
 
 function useScrolled(threshold = 8): boolean {
   const [scrolled, setScrolled] = useState(false)
@@ -18,7 +19,7 @@ function useScrolled(threshold = 8): boolean {
 export function Brand() {
   return (
     <Link to="/" className="brand">
-      <span className="brand-mark">D+</span>
+      <img src={brandLogo} alt="Diet & NutriPlus" className="brand-mark" />
       Diet &amp; NutriPlus
     </Link>
   )
