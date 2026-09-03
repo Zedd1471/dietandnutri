@@ -374,18 +374,26 @@ a:hover {
 /* ---------- Cards ---------- */
 
 .card {
-  background: linear-gradient(180deg, var(--color-card-grad-1) 0%, var(--color-card-grad-2) 100%);
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 12px rgba(0, 0, 0, 0.03),
+    0 12px 32px rgba(0, 0, 0, 0.02);
   padding: 24px;
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .card:hover {
   transform: translateY(-3px);
-  border-color: rgba(14, 107, 76, 0.28);
-  box-shadow: var(--shadow);
+  border-color: rgba(26, 77, 46, 0.2);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 8px 20px rgba(0, 0, 0, 0.05),
+    0 20px 48px rgba(0, 0, 0, 0.04);
 }
 
 .card.flat {
@@ -1143,9 +1151,14 @@ a:hover {
 
 .plan-card.featured {
   position: relative;
-  background: linear-gradient(180deg, #ffffff 0%, #f0faf3 100%);
-  border: 2px solid rgba(26, 77, 46, 0.4);
-  box-shadow: 0 28px 70px -26px rgba(26, 77, 46, 0.35);
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 2px solid rgba(26, 77, 46, 0.3);
+  box-shadow:
+    0 4px 8px rgba(26, 77, 46, 0.06),
+    0 12px 32px rgba(26, 77, 46, 0.08),
+    0 32px 64px rgba(26, 77, 46, 0.05);
 }
 
 .plan-tag {
@@ -1387,10 +1400,14 @@ a:hover {
 }
 
 .info-card {
-  background: linear-gradient(180deg, var(--color-card-grad-1), var(--color-card-grad-2));
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 6px 16px rgba(0, 0, 0, 0.03);
   padding: 14px 18px;
   font-size: 0.92rem;
   color: var(--color-text);
@@ -1399,8 +1416,10 @@ a:hover {
 
 .info-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(14, 107, 76, 0.3);
-  box-shadow: var(--shadow);
+  border-color: rgba(26, 77, 46, 0.2);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.05);
 }
 
 .career-item {
@@ -1410,10 +1429,14 @@ a:hover {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 20px;
-  background: linear-gradient(180deg, var(--color-card-grad-1), var(--color-card-grad-2));
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 6px 16px rgba(0, 0, 0, 0.03);
   overflow: hidden;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
@@ -1430,8 +1453,10 @@ a:hover {
 
 .career-item:hover {
   transform: translateY(-2px);
-  border-color: rgba(14, 107, 76, 0.3);
-  box-shadow: var(--shadow);
+  border-color: rgba(26, 77, 46, 0.2);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.05);
 }
 
 .career-role {
@@ -1982,6 +2007,48 @@ a:hover {
 
 [data-theme='dark'] .topbar-scrolled {
   background: rgba(15, 26, 20, 0.92);
+}
+
+[data-theme='dark'] .card {
+  background: rgba(21, 32, 24, 0.65);
+  border-color: rgba(74, 222, 128, 0.1);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.15),
+    0 4px 12px rgba(0, 0, 0, 0.12),
+    0 12px 32px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] .card:hover {
+  border-color: rgba(74, 222, 128, 0.2);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 8px 20px rgba(0, 0, 0, 0.15),
+    0 20px 48px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme='dark'] .plan-card.featured {
+  background: rgba(21, 32, 24, 0.75);
+  border-color: rgba(74, 222, 128, 0.25);
+  box-shadow:
+    0 4px 8px rgba(74, 222, 128, 0.05),
+    0 12px 32px rgba(74, 222, 128, 0.06),
+    0 32px 64px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme='dark'] .info-card {
+  background: rgba(21, 32, 24, 0.55);
+  border-color: rgba(74, 222, 128, 0.1);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.15),
+    0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] .career-item {
+  background: rgba(21, 32, 24, 0.55);
+  border-color: rgba(74, 222, 128, 0.1);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.15),
+    0 6px 16px rgba(0, 0, 0, 0.1);
 }
 
 [data-theme='dark'] .nav a {
