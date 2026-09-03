@@ -85,8 +85,7 @@ export function Landing() {
           {SERVICES.map((s, i) => (
             <StaggerItem key={s.title}>
               <div className="feature-card">
-                <div className="feature-num">{String(i + 1).padStart(2, '0')}</div>
-                <h3 style={{ marginTop: 14 }}>{s.title}</h3>
+                <h3>{s.title}</h3>
                 <p className="muted" style={{ marginTop: 10 }}>
                   {s.body}
                 </p>
