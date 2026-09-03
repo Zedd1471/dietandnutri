@@ -82,7 +82,7 @@ export function Landing() {
         </Reveal>
 
         <Stagger className="grid grid-3">
-          {SERVICES.map((s, i) => (
+          {SERVICES.map((s) => (
             <StaggerItem key={s.title}>
               <div className="feature-card">
                 <h3>{s.title}</h3>
