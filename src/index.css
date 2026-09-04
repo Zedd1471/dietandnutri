@@ -259,6 +259,14 @@ a:hover {
   width: 100%;
 }
 
+.nav a.nav-active {
+  color: var(--color-primary);
+}
+
+.nav a.nav-active::after {
+  width: 100%;
+}
+
 .nav .btn {
   margin-left: 6px;
 }
@@ -2095,6 +2103,10 @@ a:hover {
 }
 
 [data-theme='dark'] .nav a:hover {
+  color: var(--color-accent);
+}
+
+[data-theme='dark'] .nav a.nav-active {
   color: var(--color-accent);
 }
 

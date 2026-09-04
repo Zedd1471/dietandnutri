@@ -70,13 +70,13 @@ export function PublicLayout() {
         <div className="container topbar-inner">
           <Brand />
           <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
-            <Link to="/about">About</Link>
-            <Link to="/pricing">Pricing</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to="/store" className="nav-store-link">
+            <NavLink to="/about" className={({ isActive }) => isActive ? 'nav-active' : ''}>About</NavLink>
+            <NavLink to="/pricing" className={({ isActive }) => isActive ? 'nav-active' : ''}>Pricing</NavLink>
+            <NavLink to="/contact" className={({ isActive }) => isActive ? 'nav-active' : ''}>Contact</NavLink>
+            <NavLink to="/store" className={({ isActive }) => `nav-store-link${isActive ? ' nav-active' : ''}`}>
               <ShoppingBagIcon size={16} />
               NutriStore
-            </Link>
+            </NavLink>
           </nav>
           <div className="topbar-actions">
             {isStore && (
