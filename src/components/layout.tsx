@@ -19,11 +19,12 @@ function useScrolled(threshold = 8): boolean {
   return scrolled
 }
 
-function StorefrontIcon({ size = 20 }: { size?: number }) {
+function ShoppingBagIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
+      <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <path d="M16 10a4 4 0 01-8 0" />
     </svg>
   )
 }
@@ -31,10 +32,7 @@ function StorefrontIcon({ size = 20 }: { size?: number }) {
 function CartIcon({ count }: { count: number }) {
   return (
     <button type="button" className="nav-cart" aria-label={`Cart (${count} items)`}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
-        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-      </svg>
+      <ShoppingBagIcon size={20} />
       {count > 0 && <span className="cart-badge">{count > 99 ? '99+' : count}</span>}
     </button>
   )
@@ -57,6 +55,7 @@ export function PublicLayout() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const { getItemCount } = useCart()
   const itemCount = getItemCount()
+  const isStore = location.pathname === '/store' || location.pathname.startsWith('/store/')
 
   useEffect(() => {
     setMenuOpen(false)
@@ -70,16 +69,18 @@ export function PublicLayout() {
           <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
             <Link to="/about">About</Link>
             <Link to="/store" className="nav-store-link">
-              <StorefrontIcon size={16} />
+              <ShoppingBagIcon size={16} />
               NutriStore
             </Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/contact">Contact</Link>
           </nav>
           <div className="topbar-actions">
-            <button type="button" className="nav-cart-desktop" onClick={() => setCartOpen(true)} aria-label={`Open cart (${itemCount} items)`}>
-              <CartIcon count={itemCount} />
-            </button>
+            {isStore && (
+              <button type="button" className="nav-cart-desktop" onClick={() => setCartOpen(true)} aria-label={`Open cart (${itemCount} items)`}>
+                <CartIcon count={itemCount} />
+              </button>
+            )}
             <button
               type="button"
               className="nav-toggle"
@@ -104,23 +105,32 @@ export function PublicLayout() {
           <Link to="/contact" style={{ color: 'var(--color-primary)' }}>Contact us</Link>
         </p>
       </footer>
-      <div className="floating-actions">
-        <button
-          type="button"
-          className="store-toggle-floating"
-          onClick={() => setCartOpen(true)}
-          aria-label="Open NutriStore cart"
-        >
-          <StorefrontIcon size={22} />
-          {itemCount > 0 && <span className="cart-badge">{itemCount > 99 ? '99+' : itemCount}</span>}
-        </button>
-        <ThemeToggle />
-      </div>
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }}
-      />
+      {isStore && (
+        <div className="floating-actions">
+          <button
+            type="button"
+            className="store-toggle-floating"
+            onClick={() => setCartOpen(true)}
+            aria-label="Open NutriStore cart"
+          >
+            <ShoppingBagIcon size={22} />
+            {itemCount > 0 && <span className="cart-badge">{itemCount > 99 ? '99+' : itemCount}</span>}
+          </button>
+          <ThemeToggle />
+        </div>
+      )}
+      {!isStore && (
+        <div className="theme-toggle-floating">
+          <ThemeToggle />
+        </div>
+      )}
+      {isStore && (
+        <CartDrawer
+          open={cartOpen}
+          onClose={() => setCartOpen(false)}
+          onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }}
+        />
+      )}
       {checkoutOpen && <StoreCheckout onClose={() => setCheckoutOpen(false)} />}
     </>
   )
