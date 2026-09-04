@@ -3197,3 +3197,422 @@ a:hover {
     align-items: flex-start;
   }
 }
+
+/* ===========================
+   Comprehensive Mobile Optimization
+   =========================== */
+
+/* --- Topbar mobile --- */
+@media (max-width: 720px) {
+  .topbar-inner {
+    height: 60px;
+  }
+
+  .brand {
+    font-size: 0.92rem;
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+  }
+
+  .nav-cart-desktop {
+    display: none !important;
+  }
+}
+
+/* --- Hero mobile --- */
+@media (max-width: 720px) {
+  .hero {
+    padding-block: 32px 24px;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.6rem, 8vw, 2.2rem);
+    line-height: 1.15;
+  }
+
+  .hero .lede {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    padding: 14px 20px;
+  }
+
+  .trust-bar {
+    gap: 8px;
+  }
+
+  .trust-bar .small {
+    font-size: 0.78rem;
+  }
+}
+
+/* --- Section titles mobile --- */
+@media (max-width: 720px) {
+  .section-title {
+    margin-bottom: 24px;
+  }
+
+  .section-title h2 {
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .section-title p {
+    font-size: 0.9rem;
+  }
+
+  .section-title-center {
+    text-align: center;
+  }
+}
+
+/* --- CTA band mobile --- */
+@media (max-width: 720px) {
+  .cta-band {
+    padding: 32px 20px;
+    border-radius: 16px;
+    margin-inline: 16px;
+  }
+
+  .cta-band h2 {
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  .cta-band p {
+    font-size: 0.88rem;
+  }
+
+  .cta-band .btn {
+    width: 100%;
+    padding: 14px 20px;
+  }
+}
+
+/* --- Cards mobile --- */
+@media (max-width: 720px) {
+  .card {
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .plan-card {
+    padding: 20px 16px;
+  }
+
+  .price {
+    font-size: 1.5rem;
+  }
+
+  .plan-list {
+    font-size: 0.85rem;
+    gap: 6px;
+  }
+
+  .plan-list li {
+    gap: 8px;
+  }
+}
+
+/* --- Buttons mobile --- */
+@media (max-width: 720px) {
+  .btn {
+    min-height: 44px;
+    font-size: 0.92rem;
+    padding: 11px 18px;
+  }
+
+  .btn-lg {
+    padding: 14px 24px;
+    font-size: 1rem;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+}
+
+/* --- Forms mobile --- */
+@media (max-width: 720px) {
+  .input,
+  .textarea,
+  .select {
+    font-size: 16px;
+    padding: 12px 14px;
+    min-height: 44px;
+  }
+
+  .textarea {
+    min-height: 80px;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .label {
+    font-size: 0.85rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+/* --- About page mobile --- */
+@media (max-width: 720px) {
+  .about-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    text-align: center;
+  }
+
+  .avatar-frame {
+    max-width: 180px;
+    margin: 0 auto;
+  }
+
+  .about-hero-grid .info-card {
+    text-align: center;
+  }
+
+  .career-item {
+    padding: 14px;
+  }
+}
+
+/* --- Contact page mobile --- */
+@media (max-width: 720px) {
+  .contact-channels {
+    gap: 12px;
+  }
+
+  .contact-card {
+    padding: 16px;
+  }
+}
+
+/* --- Intake form mobile --- */
+@media (max-width: 720px) {
+  .step-indicator {
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .step-dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .matrix {
+    font-size: 0.65rem;
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .matrix table {
+    min-width: 600px;
+  }
+
+  .matrix td {
+    padding: 3px 2px;
+  }
+}
+
+/* --- Footer mobile --- */
+@media (max-width: 720px) {
+  .footer {
+    padding-block: 24px;
+    text-align: center;
+  }
+
+  .footer .small {
+    font-size: 0.78rem;
+  }
+}
+
+/* --- Modals mobile --- */
+@media (max-width: 720px) {
+  .modal-overlay {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .store-checkout-modal,
+  .product-form-modal,
+  .card[role='dialog'] {
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 85vh;
+  }
+
+  .checkout-form .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+/* --- Admin mobile --- */
+@media (max-width: 960px) {
+  .admin-main {
+    padding: 20px 16px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 10px 10px;
+    font-size: 0.82rem;
+  }
+
+  .product-thumb {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    padding: 14px 12px;
+    gap: 4px;
+  }
+
+  .sidebar .brand {
+    font-size: 0.88rem;
+    margin-bottom: 10px;
+  }
+
+  .sidebar .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sidebar a {
+    padding: 9px 12px;
+    font-size: 0.88rem;
+  }
+
+  .sidebar .btn-ghost {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+}
+
+/* --- Touch-friendly tap targets --- */
+@media (max-width: 720px) {
+  .nav a,
+  .chip,
+  .btn,
+  .qty-btn,
+  .cart-item-remove,
+  .cart-close,
+  .nav-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .chip {
+    padding: 10px 18px;
+  }
+}
+
+/* --- Safe area for notched phones --- */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .floating-actions {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    right: calc(16px + env(safe-area-inset-right));
+  }
+
+  .theme-toggle-floating {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    right: calc(24px + env(safe-area-inset-right));
+  }
+
+  .cart-drawer {
+    height: calc(100vh - env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .cart-drawer-footer {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .footer {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+/* --- Very small screens --- */
+@media (max-width: 380px) {
+  .container {
+    padding-inline: 12px;
+  }
+
+  .hero h1 {
+    font-size: 1.5rem;
+  }
+
+  .hero .lede {
+    font-size: 0.85rem;
+  }
+
+  .section-title h2 {
+    font-size: 1.25rem;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .btn {
+    padding: 10px 14px;
+    font-size: 0.88rem;
+  }
+
+  .product-info {
+    padding: 12px;
+  }
+
+  .product-name {
+    font-size: 0.92rem;
+  }
+}
+
+/* --- Landscape mobile --- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    padding-block: 20px 16px;
+  }
+
+  .floating-actions {
+    bottom: 12px;
+    right: 12px;
+    gap: 8px;
+  }
+
+  .store-toggle-floating,
+  .floating-actions .theme-toggle {
+    width: 40px;
+    height: 40px;
+  }
+}
