@@ -108,25 +108,12 @@ export function PublicLayout() {
           <Link to="/contact" style={{ color: 'var(--color-primary)' }}>Contact us</Link>
         </p>
       </footer>
-      {isStore && (
-        <div className="floating-actions">
-          <button
-            type="button"
-            className="store-toggle-floating"
-            onClick={() => setCartOpen(true)}
-            aria-label="Open NutriStore cart"
-          >
-            <ShoppingBagIcon size={22} />
-            {itemCount > 0 && <span className="cart-badge">{itemCount > 99 ? '99+' : itemCount}</span>}
-          </button>
-          <ThemeToggle />
-        </div>
-      )}
-      {!isStore && (
-        <div className="theme-toggle-floating">
-          <ThemeToggle />
-        </div>
-      )}
+      <div className="floating-actions">
+        <Link to="/store" className="store-toggle-floating" aria-label="NutriStore">
+          <ShoppingBagIcon size={22} />
+        </Link>
+        <ThemeToggle />
+      </div>
       {isStore && (
         <CartDrawer
           open={cartOpen}
