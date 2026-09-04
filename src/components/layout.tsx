@@ -71,7 +71,7 @@ export function PublicLayout() {
           <Brand />
           <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
             <NavLink to="/about" className={({ isActive }) => isActive ? 'nav-active' : ''}>About</NavLink>
-            <NavLink to="/pricing" className={({ isActive }) => isActive ? 'nav-active' : ''}>Pricing</NavLink>
+            <NavLink to="/pricing" className={({ isActive }) => isActive ? 'nav-active' : ''}>Plans</NavLink>
             <NavLink to="/contact" className={({ isActive }) => isActive ? 'nav-active' : ''}>Contact</NavLink>
             <NavLink to="/store" className={({ isActive }) => `nav-store-link${isActive ? ' nav-active' : ''}`}>
               <ShoppingBagIcon size={16} />
