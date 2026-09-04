@@ -32,7 +32,10 @@ function ShoppingBagIcon({ size = 20 }: { size?: number }) {
 function CartIcon({ count }: { count: number }) {
   return (
     <button type="button" className="nav-cart" aria-label={`Cart (${count} items)`}>
-      <ShoppingBagIcon size={20} />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+      </svg>
       {count > 0 && <span className="cart-badge">{count > 99 ? '99+' : count}</span>}
     </button>
   )
@@ -68,12 +71,12 @@ export function PublicLayout() {
           <Brand />
           <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
             <Link to="/about">About</Link>
+            <Link to="/pricing">Pricing</Link>
+            <Link to="/contact">Contact</Link>
             <Link to="/store" className="nav-store-link">
               <ShoppingBagIcon size={16} />
               NutriStore
             </Link>
-            <Link to="/pricing">Pricing</Link>
-            <Link to="/contact">Contact</Link>
           </nav>
           <div className="topbar-actions">
             {isStore && (
@@ -113,7 +116,10 @@ export function PublicLayout() {
             onClick={() => setCartOpen(true)}
             aria-label="Open NutriStore cart"
           >
-            <ShoppingBagIcon size={22} />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
             {itemCount > 0 && <span className="cart-badge">{itemCount > 99 ? '99+' : itemCount}</span>}
           </button>
           <ThemeToggle />
