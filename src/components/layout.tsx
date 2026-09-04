@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { logoutAdmin } from '../lib/auth'
+import { useCart } from '../lib/CartContext'
 import { AnimatedOutlet } from './motion'
 import { ThemeToggle } from './ThemeToggle'
+import { CartDrawer } from './CartDrawer'
+import { StoreCheckout } from './StoreCheckout'
 import brandLogo from '../assets/DN logo.png'
 
 function useScrolled(threshold = 8): boolean {
@@ -14,6 +17,27 @@ function useScrolled(threshold = 8): boolean {
     return () => window.removeEventListener('scroll', onScroll)
   }, [threshold])
   return scrolled
+}
+
+function StorefrontIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  )
+}
+
+function CartIcon({ count }: { count: number }) {
+  return (
+    <button type="button" className="nav-cart" aria-label={`Cart (${count} items)`}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+      </svg>
+      {count > 0 && <span className="cart-badge">{count > 99 ? '99+' : count}</span>}
+    </button>
+  )
 }
 
 export function Brand() {
@@ -29,6 +53,10 @@ export function PublicLayout() {
   const scrolled = useScrolled()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const { getItemCount } = useCart()
+  const itemCount = getItemCount()
 
   useEffect(() => {
     setMenuOpen(false)
@@ -41,22 +69,31 @@ export function PublicLayout() {
           <Brand />
           <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
             <Link to="/about">About</Link>
+            <Link to="/store" className="nav-store-link">
+              <StorefrontIcon size={16} />
+              NutriStore
+            </Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/contact">Contact</Link>
           </nav>
-          <button
-            type="button"
-            className="nav-toggle"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className={`burger ${menuOpen ? 'burger-x' : ''}`.trim()}>
-              <i />
-              <i />
-              <i />
-            </span>
-          </button>
+          <div className="topbar-actions">
+            <button type="button" className="nav-cart-desktop" onClick={() => setCartOpen(true)} aria-label={`Open cart (${itemCount} items)`}>
+              <CartIcon count={itemCount} />
+            </button>
+            <button
+              type="button"
+              className="nav-toggle"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className={`burger ${menuOpen ? 'burger-x' : ''}`.trim()}>
+                <i />
+                <i />
+                <i />
+              </span>
+            </button>
+          </div>
         </div>
       </header>
       <AnimatedOutlet />
@@ -67,9 +104,24 @@ export function PublicLayout() {
           <Link to="/contact" style={{ color: 'var(--color-primary)' }}>Contact us</Link>
         </p>
       </footer>
-      <div className="theme-toggle-floating">
+      <div className="floating-actions">
+        <button
+          type="button"
+          className="store-toggle-floating"
+          onClick={() => setCartOpen(true)}
+          aria-label="Open NutriStore cart"
+        >
+          <StorefrontIcon size={22} />
+          {itemCount > 0 && <span className="cart-badge">{itemCount > 99 ? '99+' : itemCount}</span>}
+        </button>
         <ThemeToggle />
       </div>
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }}
+      />
+      {checkoutOpen && <StoreCheckout onClose={() => setCheckoutOpen(false)} />}
     </>
   )
 }
@@ -97,6 +149,12 @@ export function AdminLayout() {
           className={({ isActive }) => (isActive ? 'active' : '')}
         >
           Follow-ups
+        </NavLink>
+        <NavLink
+          to="/admin/store"
+          className={({ isActive }) => (isActive ? 'active' : '')}
+        >
+          NutriStore
         </NavLink>
         <button type="button" className="btn btn-ghost" onClick={handleLogout}>
           Sign out

@@ -1,0 +1,264 @@
+import { randomUUID } from 'node:crypto'
+import { Router } from 'express'
+import { z } from 'zod'
+import { ProductModel } from '../models/Product.js'
+import { OrderModel } from '../models/Order.js'
+import { TransactionModel } from '../models/Transaction.js'
+import { paystackInitialize, paystackVerify } from '../services/paystack.js'
+import { env, hasMongo, hasPaystack } from '../config/env.js'
+import { requireAuth } from '../middleware/auth.js'
+
+const CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts'] as const
+
+const createProductSchema = z.object({
+  name: z.string().min(1),
+  price: z.number().min(0),
+  salePercent: z.number().min(0).max(100).default(0),
+  image: z.string().min(1),
+  category: z.enum(CATEGORIES),
+})
+
+const updateProductSchema = createProductSchema.partial()
+
+const initializeOrderSchema = z.object({
+  email: z.string().email(),
+  name: z.string().min(1),
+  phone: z.string().optional(),
+  items: z.array(z.object({ productId: z.string(), quantity: z.number().min(1) })).min(1),
+  paymentMethod: z.enum(['paystack', 'opay']).default('paystack'),
+})
+
+const verifyOrderSchema = z.object({
+  reference: z.string().min(1),
+})
+
+export const storeRouter = Router()
+
+// Public: list active products
+storeRouter.get('/products', async (_req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.json({ products: [] })
+      return
+    }
+    const products = await ProductModel.find({ active: true }).sort({ createdAt: -1 }).lean()
+    res.json({ products })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: create product
+storeRouter.post('/admin/products', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const parsed = createProductSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const productId = `PROD-${randomUUID().slice(0, 12)}`
+    const product = await ProductModel.create({ productId, ...parsed.data })
+    res.json({ product })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: update product
+storeRouter.put('/admin/products/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const parsed = updateProductSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const product = await ProductModel.findOneAndUpdate(
+      { productId: req.params.id },
+      { $set: parsed.data },
+      { new: true },
+    )
+    if (!product) {
+      res.status(404).json({ error: 'Product not found.' })
+      return
+    }
+    res.json({ product })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: soft-delete product
+storeRouter.delete('/admin/products/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const product = await ProductModel.findOneAndUpdate(
+      { productId: req.params.id },
+      { $set: { active: false } },
+      { new: true },
+    )
+    if (!product) {
+      res.status(404).json({ error: 'Product not found.' })
+      return
+    }
+    res.json({ ok: true })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Public: initialize order payment
+storeRouter.post('/orders/initialize', async (req, res, next) => {
+  try {
+    if (!hasMongo || !hasPaystack) {
+      res.status(503).json({
+        error: 'Payments are not configured on the server (MONGODB_URI / PAYSTACK_SECRET).',
+      })
+      return
+    }
+    const parsed = initializeOrderSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const { email, name, phone, items, paymentMethod } = parsed.data
+
+    const productIds = items.map((i) => i.productId)
+    const products = await ProductModel.find({ productId: { $in: productIds }, active: true }).lean()
+    if (products.length !== items.length) {
+      res.status(400).json({ error: 'One or more products are unavailable.' })
+      return
+    }
+
+    const productMap = new Map(products.map((p) => [p.productId, p]))
+    let total = 0
+    const orderItems = items.map((item) => {
+      const product = productMap.get(item.productId)!
+      const salePrice = Math.round(product.price * (1 - product.salePercent / 100))
+      total += salePrice * item.quantity
+      return {
+        productId: product.productId,
+        name: product.name,
+        quantity: item.quantity,
+        unitPrice: product.price,
+        salePrice,
+      }
+    })
+
+    const reference = `STO-${randomUUID().slice(0, 16).toUpperCase()}`
+    const orderId = `ORD-${randomUUID().slice(0, 12)}`
+
+    if (paymentMethod === 'opay') {
+      const opayRedirectUrl = `https://sandboxcashier.opaycheckout.com/cashier?reference=${reference}&amount=${total}&currency=NGN&productId=${env.opayMerchantId}`
+      await OrderModel.create({
+        orderId,
+        items: orderItems,
+        total,
+        customerEmail: email.toLowerCase(),
+        customerName: name,
+        customerPhone: phone ?? '',
+        paymentReference: reference,
+        status: 'pending',
+        channel: 'opay',
+      })
+      res.json({ authorization_url: opayRedirectUrl, reference, orderId })
+      return
+    }
+
+    const init = await paystackInitialize({
+      email,
+      amount: total,
+      reference,
+      callbackUrl: env.paystackCallbackUrl,
+      metadata: { orderId, type: 'store' },
+    })
+
+    if (!init.status || !init.data) {
+      res.status(502).json({ error: init.message || 'Paystack could not initialize the transaction.' })
+      return
+    }
+
+    await OrderModel.create({
+      orderId,
+      items: orderItems,
+      total,
+      customerEmail: email.toLowerCase(),
+      customerName: name,
+      customerPhone: phone ?? '',
+      paymentReference: reference,
+      status: 'pending',
+    })
+
+    res.json({
+      authorization_url: init.data.authorization_url,
+      reference,
+      orderId,
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Public: verify order payment
+storeRouter.post('/orders/verify', async (req, res, next) => {
+  try {
+    if (!hasMongo || !hasPaystack) {
+      res.status(503).json({
+        error: 'Payments are not configured on the server (MONGODB_URI / PAYSTACK_SECRET).',
+      })
+      return
+    }
+    const parsed = verifyOrderSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const { reference } = parsed.data
+
+    const verification = await paystackVerify(reference)
+    const data = verification.data
+    if (!verification.status || !data) {
+      res.status(502).json({ error: verification.message || 'Verification failed.' })
+      return
+    }
+
+    const status = data.status === 'success' ? 'paid' : 'failed'
+    const order = await OrderModel.findOneAndUpdate(
+      { paymentReference: reference },
+      { status, channel: data.channel ?? undefined },
+      { new: true },
+    )
+
+    if (!order) {
+      res.status(404).json({ error: 'Order not found for this reference.' })
+      return
+    }
+
+    if (status === 'paid') {
+      await TransactionModel.create({
+        transactionId: `txn-${randomUUID().slice(0, 12)}`,
+        reference,
+        clientId: order.orderId,
+        planTier: 'store',
+        amount: order.total,
+        currency: 'NGN',
+        status: 'success',
+        channel: data.channel ?? undefined,
+      })
+    }
+
+    res.json({ reference, status, orderId: order.orderId, total: order.total, items: order.items })
+  } catch (err) {
+    next(err)
+  }
+})

@@ -7,6 +7,10 @@ const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.L
 const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })))
 const Contact = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })))
 const Pricing = lazy(() => import('./pages/Pricing').then((m) => ({ default: m.Pricing })))
+const Store = lazy(() => import('./pages/Store').then((m) => ({ default: m.Store })))
+const OrderSuccess = lazy(() =>
+  import('./pages/OrderSuccess').then((m) => ({ default: m.OrderSuccess })),
+)
 const Intake = lazy(() => import('./pages/Intake').then((m) => ({ default: m.Intake })))
 const IntakeSuccess = lazy(() =>
   import('./pages/IntakeSuccess').then((m) => ({ default: m.IntakeSuccess })),
@@ -23,6 +27,9 @@ const BuildMatrix = lazy(() =>
 )
 const FollowUp = lazy(() =>
   import('./pages/admin/FollowUp').then((m) => ({ default: m.FollowUp })),
+)
+const Products = lazy(() =>
+  import('./pages/admin/Products').then((m) => ({ default: m.Products })),
 )
 
 function ScrollToTop() {
@@ -52,6 +59,8 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/store" element={<Store />} />
+            <Route path="/store/order/success" element={<OrderSuccess />} />
             <Route path="/intake" element={<Intake />} />
             <Route path="/intake/success" element={<IntakeSuccess />} />
             <Route path="/payment/callback" element={<PaymentCallback />} />
@@ -69,6 +78,7 @@ export default function App() {
             <Route path="/admin/clients" element={<Clients />} />
             <Route path="/admin/build/:id" element={<BuildMatrix />} />
             <Route path="/admin/follow-up" element={<FollowUp />} />
+            <Route path="/admin/store" element={<Products />} />
           </Route>
 
           <Route path="*" element={<Landing />} />
