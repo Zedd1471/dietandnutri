@@ -7,13 +7,13 @@ function required(name: string, fallback: string): string {
 export const env = {
   port: Number(process.env.PORT ?? 4000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
-  mongoUri: process.env.MONGODB_URI ?? '',
+  mongoUri: (process.env.MONGODB_URI ?? '').trim(),
   jwtSecret: required('JWT_SECRET', 'change-me-in-production'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   clinicianEmail: process.env.CLINICIAN_EMAIL ?? 'clinician@dietnutriplus.com',
   clinicianUsername: (process.env.CLINICIAN_USERNAME ?? 'admin').toLowerCase(),
   clinicianPassword: process.env.CLINICIAN_PASSWORD ?? 'dietplus-admin',
-  paystackSecret: process.env.PAYSTACK_SECRET ?? '',
+  paystackSecret: (process.env.PAYSTACK_SECRET ?? '').trim(),
   paystackCallbackUrl:
     process.env.PAYSTACK_CALLBACK_URL ?? 'http://localhost:5173/payment/callback',
   smtpUser: process.env.SMTP_USER ?? '',
