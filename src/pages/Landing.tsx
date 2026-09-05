@@ -9,7 +9,7 @@ const SERVICES = [
   },
   {
     title: 'Evidence-Based',
-    body: 'Every plan includes practical guidance on hydration, healthy oils, and key nutrients.',
+    body: 'Every plan includes practical guidance on hydration and key nutrients.',
   },
   {
     title: 'Clinician-Reviewed',
