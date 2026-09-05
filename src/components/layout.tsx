@@ -104,9 +104,7 @@ export function PublicLayout() {
       <AnimatedOutlet />
       <footer className="container footer">
         <p className="small muted">
-          Diet &amp; NutriPlus — Clinical nutrition, built on evidence. Plans are
-          reviewed by a licensed dietitian.{' '}
-          <Link to="/contact" style={{ color: 'var(--color-primary)' }}>Contact us</Link>
+          Powered by ZyNode Tech
         </p>
       </footer>
       <div className="floating-actions">
