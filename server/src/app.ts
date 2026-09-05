@@ -24,10 +24,11 @@ export function createApp() {
   app.use('/api/auth', rateLimit({ windowMs: 15 * 60_000, max: 20, key: 'auth' }))
   app.use('/api/payments', rateLimit({ windowMs: 15 * 60_000, max: 30, key: 'payments' }))
   app.use('/api/assessments', rateLimit({ windowMs: 15 * 60_000, max: 30, key: 'assessments' }))
-
-  app.use(express.json({ limit: '2mb' }))
+  app.use('/api/store', rateLimit({ windowMs: 15 * 60_000, max: 60, key: 'store' }))
 
   // Raw body for Paystack webhook signature verification.
+  // Must be registered BEFORE express.json() — the JSON parser would
+  // otherwise consume the stream and leave nothing for signature checks.
   app.use(
     '/api/payments/webhook',
     express.raw({ type: 'application/json' }),
@@ -37,6 +38,8 @@ export function createApp() {
       next()
     },
   )
+
+  app.use(express.json({ limit: '2mb' }))
 
   app.use('/api/auth', authRouter)
   app.use('/api/payments', paymentsRouter)

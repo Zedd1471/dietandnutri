@@ -20,6 +20,11 @@ export function PaymentCallback() {
       setStatus('failed')
       return
     }
+    // NutriStore orders (STO-…) are verified by the store flow, not the plan flow.
+    if (reference.startsWith('STO-')) {
+      navigate(`/store/order/success?reference=${encodeURIComponent(reference)}`)
+      return
+    }
     try {
       const res = await api<{ status: string; clientId: string; plan: string }>(
         '/payments/verify',
