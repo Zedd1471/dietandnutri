@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCart } from '../lib/CartContext'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
-import shoppingBagGif from '../assets/shopping-bag.gif'
+import shoppingBagGif from '../assets/shopping-bag.png'
 
 const FALLBACK_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
 
