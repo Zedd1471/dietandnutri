@@ -156,6 +156,7 @@ adminRouter.get('/clients/:id', async (req, res, next) => {
             schedule: toSchedule(plan.schedule),
             features: plan.features ?? {},
             calories: plan.calories ?? {},
+            directives: plan.directives ?? undefined,
             pdfUrl: plan.pdfUrl ?? '',
           }
         : null,
@@ -192,6 +193,9 @@ const savePlanSchema = z.object({
   schedule: scheduleSchema,
   features: featureToggleSchema.optional(),
   calories: calorieInfoSchema.optional(),
+  directives: z
+    .object({ enabled: z.array(z.string()).default([]), custom: z.array(z.string()).default([]) })
+    .optional(),
 })
 
 adminRouter.put('/clients/:id/plan', async (req, res, next) => {
@@ -224,6 +228,7 @@ adminRouter.put('/clients/:id/plan', async (req, res, next) => {
     }
     if (parsed.data.features) updateFields.features = parsed.data.features
     if (parsed.data.calories) updateFields.calories = parsed.data.calories
+    if (parsed.data.directives) updateFields.directives = parsed.data.directives
 
     const plan = await PlanModel.findOneAndUpdate(
       { clientId: client.clientId },
@@ -237,6 +242,7 @@ adminRouter.put('/clients/:id/plan', async (req, res, next) => {
       schedule: parsed.data.schedule,
       features: plan.features,
       calories: plan.calories,
+      directives: plan.directives,
     })
   } catch (err) {
     next(err)

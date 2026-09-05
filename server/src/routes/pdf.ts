@@ -33,6 +33,8 @@ const generateSchema = z.object({
   constraints: z.array(z.string()).default([]),
   features: featureToggleSchema.optional(),
   calories: calorieInfoSchema.optional(),
+  // Explicit per-plan directive selection. Absent (older clients) → all presets.
+  directives: z.array(z.string()).optional(),
 })
 
 export const pdfRouter = Router()
@@ -82,7 +84,7 @@ pdfRouter.post('/generate-pdf', requireAuth, async (req, res, next) => {
       },
       schedule,
       constraints,
-      directives: [...STATIC_CLINICAL_DIRECTIVES],
+      directives: parsed.data.directives ?? [...STATIC_CLINICAL_DIRECTIVES],
       features: features as Record<string, unknown> | undefined,
       calories: calories as { bmr?: number; tdee?: number; recommendation?: string } | undefined,
     }

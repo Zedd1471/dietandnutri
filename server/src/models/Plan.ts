@@ -34,6 +34,14 @@ const calorieInfoSchema = new Schema(
   { _id: false },
 )
 
+const directivesSchema = new Schema(
+  {
+    enabled: { type: [String], default: [] },
+    custom: { type: [String], default: [] },
+  },
+  { _id: false },
+)
+
 const planSchema = new Schema(
   {
     planId: { type: String, required: true, unique: true },
@@ -42,6 +50,7 @@ const planSchema = new Schema(
     schedule: { type: Map, of: dayScheduleSchema, default: {} },
     features: { type: featureToggleSchema, default: () => ({}) },
     calories: { type: calorieInfoSchema, default: () => ({}) },
+    directives: { type: directivesSchema, default: () => ({}) },
     pdfUrl: { type: String, default: '' },
   },
   { timestamps: true },

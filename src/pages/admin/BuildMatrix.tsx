@@ -79,6 +79,9 @@ export function BuildMatrix() {
   const [sandbox, setSandbox] = useState(false)
   const [schedule, setSchedule] = useState<Schedule>(createEmptySchedule)
   const [features, setFeatures] = useState<PlanFeatures>(DEFAULT_FEATURES)
+  const [enabledDirectives, setEnabledDirectives] = useState<string[]>([...STATIC_CLINICAL_DIRECTIVES])
+  const [customDirectives, setCustomDirectives] = useState<string[]>([])
+  const [newDirective, setNewDirective] = useState('')
   const [calories, setCalories] = useState<CalorieInfo>({ bmr: 0, tdee: 0, recommendation: '' })
   const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -97,6 +100,10 @@ export function BuildMatrix() {
         setRecord(record)
         setSchedule(record.plan?.schedule ?? createEmptySchedule())
         setFeatures((prev) => ({ ...prev, ...(record.plan?.features ?? {}) }))
+        if (record.plan?.directives) {
+          setEnabledDirectives(record.plan.directives.enabled ?? [...STATIC_CLINICAL_DIRECTIVES])
+          setCustomDirectives(record.plan.directives.custom ?? [])
+        }
         if (record.plan?.calories?.bmr) {
           setCalories(record.plan.calories)
         }
@@ -173,13 +180,38 @@ export function BuildMatrix() {
     setFeatures((prev) => ({ ...prev, [key]: value }))
   }
 
+  function toggleDirective(directive: string) {
+    setSaved(false)
+    setEnabledDirectives((prev) =>
+      prev.includes(directive) ? prev.filter((d) => d !== directive) : [...prev, directive],
+    )
+  }
+
+  function addCustomDirective() {
+    const value = newDirective.trim()
+    if (!value || customDirectives.includes(value)) return
+    setSaved(false)
+    setCustomDirectives((prev) => [...prev, value])
+    setNewDirective('')
+  }
+
+  function removeCustomDirective(directive: string) {
+    setSaved(false)
+    setCustomDirectives((prev) => prev.filter((d) => d !== directive))
+  }
+
   async function handleSave() {
     if (!record) return
     setSaving(true)
     try {
       await api(`/admin/clients/${record.client.clientId}/plan`, {
         method: 'PUT',
-        body: JSON.stringify({ schedule, features, calories }),
+        body: JSON.stringify({
+          schedule,
+          features,
+          calories,
+          directives: { enabled: enabledDirectives, custom: customDirectives },
+        }),
       })
       setSaved(true)
     } catch (err) {
@@ -212,6 +244,7 @@ export function BuildMatrix() {
           constraints,
           features,
           calories,
+          directives: [...enabledDirectives, ...customDirectives],
         }),
       })
       if (res.pdfUrl) {
@@ -420,14 +453,57 @@ export function BuildMatrix() {
           </Card>
 
           <Card
-            title="Static Clinical Directives"
-            subtitle="Automatically embedded into every PDF footer."
+            title="Clinical Directives"
+            subtitle="Toggle presets on/off, or add your own. Only selected directives go into the PDF."
           >
-            <ul className="plan-list">
+            <div className="feature-toggles">
               {STATIC_CLINICAL_DIRECTIVES.map((d) => (
-                <li key={d}>{d}</li>
+                <div key={d} className="feature-toggle-row">
+                  <label className="toggle-label">
+                    <input
+                      type="checkbox"
+                      checked={enabledDirectives.includes(d)}
+                      onChange={() => toggleDirective(d)}
+                    />
+                    <span className="toggle-switch" />
+                    <span className="toggle-text">{d}</span>
+                  </label>
+                </div>
               ))}
-            </ul>
+              {customDirectives.map((d) => (
+                <div key={d} className="feature-toggle-row">
+                  <span className="badge badge-removable">
+                    {d}
+                    <button
+                      type="button"
+                      className="badge-remove"
+                      aria-label={`Remove directive: ${d}`}
+                      onClick={() => removeCustomDirective(d)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="row category-add-row">
+              <input
+                type="text"
+                className="input"
+                value={newDirective}
+                onChange={(e) => setNewDirective(e.target.value)}
+                placeholder="Add a custom directive…"
+                onKeyDown={(e) => { if (e.key === 'Enter') addCustomDirective() }}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!newDirective.trim()}
+                onClick={addCustomDirective}
+              >
+                Add
+              </button>
+            </div>
           </Card>
 
           <Card title="Document">

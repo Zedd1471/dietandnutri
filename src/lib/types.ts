@@ -53,6 +53,12 @@ export interface DietPlan {
   pdfUrl?: string
   features?: PlanFeatures
   calories?: CalorieInfo
+  directives?: PlanDirectives
+}
+
+export interface PlanDirectives {
+  enabled: string[]
+  custom: string[]
 }
 
 export interface PlanFeatures {
