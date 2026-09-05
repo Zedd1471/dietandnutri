@@ -55,12 +55,9 @@ export function OrderSuccess() {
         }
       })
       .catch(() => {
-        setOrder({
-          orderId: `ORD-sandbox-${reference.slice(-6)}`,
-          total: 0,
-          items: [],
-        })
-        setStatus('success')
+        // Sandbox checkout data is handled above — reaching here means a real
+        // failure, which must never display as a confirmed order.
+        setStatus('failed')
       })
   }, [reference])
 

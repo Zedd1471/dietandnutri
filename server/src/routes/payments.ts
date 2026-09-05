@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { ClientModel } from '../models/Client.js'
+import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify, verifyWebhookSignature } from '../services/paystack.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
@@ -208,11 +209,17 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
       res.status(400).json({ error: 'Invalid signature' })
       return
     }
-    const event = req.body as { event?: string; data?: { reference?: string } }
+    const event = req.body as { event?: string; data?: { reference?: string; channel?: string } }
     if (event.event === 'charge.success' && event.data?.reference) {
       await TransactionModel.updateOne(
         { reference: event.data.reference },
         { $set: { status: 'success', paidAt: new Date() } },
+      )
+      // Store orders live in OrderModel — without this they stay pending
+      // when the customer doesn't return to the site after paying.
+      await OrderModel.updateOne(
+        { paymentReference: event.data.reference },
+        { $set: { status: 'paid', channel: event.data.channel } },
       )
     }
     res.json({ received: true })

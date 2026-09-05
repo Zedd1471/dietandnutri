@@ -33,8 +33,17 @@ export function createApp() {
     '/api/payments/webhook',
     express.raw({ type: 'application/json' }),
     (req, _res, next) => {
-      const raw = (req as Request & { rawBody?: Buffer }).rawBody
-      ;(req as unknown as { rawBody?: string }).rawBody = raw?.toString('utf8') ?? ''
+      // express.raw() puts the bytes in req.body as a Buffer — nothing sets
+      // req.rawBody, so derive the signature input from the buffer directly,
+      // then expose the parsed payload as req.body for the route handler.
+      const buf = req.body as unknown
+      const raw = Buffer.isBuffer(buf) ? buf.toString('utf8') : ''
+      ;(req as unknown as { rawBody?: string }).rawBody = raw
+      try {
+        req.body = raw ? JSON.parse(raw) : {}
+      } catch {
+        req.body = {}
+      }
       next()
     },
   )

@@ -236,28 +236,40 @@ storeRouter.post('/orders/verify', async (req, res, next) => {
     }
 
     const status = data.status === 'success' ? 'paid' : 'failed'
-    const order = await OrderModel.findOneAndUpdate(
-      { paymentReference: reference },
-      { status, channel: data.channel ?? undefined },
-      { new: true },
-    )
+    const order = await OrderModel.findOne({ paymentReference: reference })
 
     if (!order) {
       res.status(404).json({ error: 'Order not found for this reference.' })
       return
     }
 
+    // Paystack reports amounts in kobo — the paid amount must match the order total.
+    if (status === 'paid' && data.amount !== Math.round(order.total * 100)) {
+      order.status = 'failed'
+      await order.save()
+      res.status(409).json({ error: 'Paid amount does not match order total.' })
+      return
+    }
+
+    order.status = status
+    if (data.channel) order.channel = data.channel
+    await order.save()
+
     if (status === 'paid') {
-      await TransactionModel.create({
-        transactionId: `txn-${randomUUID().slice(0, 12)}`,
-        reference,
-        clientId: order.orderId,
-        planTier: 'store',
-        amount: order.total,
-        currency: 'NGN',
-        status: 'success',
-        channel: data.channel ?? undefined,
-      })
+      // Guarded: re-verifying (e.g. page refresh) must not duplicate the transaction.
+      const existingTx = await TransactionModel.findOne({ reference })
+      if (!existingTx) {
+        await TransactionModel.create({
+          transactionId: `txn-${randomUUID().slice(0, 12)}`,
+          reference,
+          clientId: order.orderId,
+          planTier: 'store',
+          amount: order.total,
+          currency: 'NGN',
+          status: 'success',
+          channel: data.channel ?? undefined,
+        })
+      }
     }
 
     res.json({ reference, status, orderId: order.orderId, total: order.total, items: order.items })
