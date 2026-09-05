@@ -127,20 +127,21 @@ export function BuildMatrix() {
     const list: string[] = []
     const assessment = record?.assessment
     if (assessment) {
+      const conditions = assessment.medicalConditions ?? []
       if (
-        assessment.medicalConditions.includes('Hypertension') ||
-        assessment.medicalConditions.includes('Prediabetes')
+        conditions.includes('Hypertension') ||
+        conditions.includes('Prediabetes')
       ) {
         list.push('Restrict oil to 2-3 tbsp canola/olive oil daily')
         list.push('Limit sodium to < 2000 mg/day')
       }
-      if (assessment.medicalConditions.includes('High Cholesterol')) {
+      if (conditions.includes('High Cholesterol')) {
         list.push('Prioritise unsaturated fats; limit egg yolks to 3/week')
       }
-      if (assessment.medicalConditions.includes('PCOS')) {
+      if (conditions.includes('PCOS')) {
         list.push('Keep glycaemic load low; pair carbs with protein')
       }
-      if (assessment.medicalConditions.includes('Gout')) {
+      if (conditions.includes('Gout')) {
         list.push('Avoid organ meats and limit purine-rich seafood')
       }
       if (assessment.calculated_bmi >= 30) {
@@ -302,18 +303,19 @@ export function BuildMatrix() {
   }
 
   const assessment = record.assessment
+  const assessmentConditions = assessment.medicalConditions ?? []
 
   return (
     <div>
       <div className="section-title row-between">
         <div>
           <h2>Build · {record.client.fullName}</h2>
-          <p className="muted">
-            BMI {assessment.calculated_bmi} ·{' '}
-            {assessment.medicalConditions.length
-              ? assessment.medicalConditions.join(', ')
-              : 'no medical constraints'}
-          </p>
+            <p className="muted">
+              BMI {assessment.calculated_bmi} ·{' '}
+              {assessmentConditions.length
+                ? assessmentConditions.join(', ')
+                : 'no medical constraints'}
+            </p>
         </div>
         <Link to="/admin/clients" className="btn btn-secondary">
           Registry
@@ -416,7 +418,7 @@ export function BuildMatrix() {
               {constraints.map((c) => (
                 <li key={c}>{c}</li>
               ))}
-              {assessment.medicalConditions.length === 0 && (
+              {assessmentConditions.length === 0 && (
                 <li>Standard plan — no condition-specific restrictions.</li>
               )}
             </ul>

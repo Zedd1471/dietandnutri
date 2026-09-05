@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AdminLayout, PublicLayout } from './components/layout'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { ProtectedRoute } from './lib/ProtectedRoute'
 
 const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })))
@@ -55,7 +56,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Suspense fallback={<PageLoader />}>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Landing />} />
@@ -88,6 +90,7 @@ export default function App() {
           <Route path="*" element={<Landing />} />
         </Routes>
       </Suspense>
+      </ErrorBoundary>
     </BrowserRouter>
   )
 }

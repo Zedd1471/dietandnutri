@@ -62,6 +62,8 @@ export function Orders() {
     try {
       await api(`/admin/orders/${orderId}/fulfill`, { method: 'PUT' })
       await loadOrders()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not update the order.')
     } finally {
       setActioning(null)
     }

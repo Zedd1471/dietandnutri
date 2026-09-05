@@ -75,8 +75,12 @@ export function Products() {
 
   async function handleDelete(productId: string) {
     if (!confirm('Remove this product?')) return
-    await api(`/admin/products/${productId}`, { method: 'DELETE' })
-    loadProducts()
+    try {
+      await api(`/admin/products/${productId}`, { method: 'DELETE' })
+      loadProducts()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not remove the product.')
+    }
   }
 
   async function handleAddCategory() {

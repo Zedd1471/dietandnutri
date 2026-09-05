@@ -166,7 +166,7 @@ export function FollowUp() {
         {filtered.map((client) => (
           <div key={client.clientId} className={`followup-row followup-row-${client.status}`}>
             <div className="followup-avatar">
-              {client.fullName.charAt(0)}
+              {(client.fullName || '?').charAt(0)}
             </div>
             <div className="followup-info">
               <span className="followup-name">{client.fullName}</span>
