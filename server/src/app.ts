@@ -1,4 +1,4 @@
-import express, { type ErrorRequestHandler, type Request } from 'express'
+import express, { type ErrorRequestHandler } from 'express'
 import cors from 'cors'
 import mongoose from 'mongoose'
 import { authRouter } from './routes/auth.js'

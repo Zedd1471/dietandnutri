@@ -16,6 +16,9 @@ export const env = {
   paystackSecret: process.env.PAYSTACK_SECRET ?? '',
   paystackCallbackUrl:
     process.env.PAYSTACK_CALLBACK_URL ?? 'http://localhost:5173/payment/callback',
+  smtpUser: process.env.SMTP_USER ?? '',
+  smtpAppPassword: process.env.SMTP_APP_PASSWORD ?? '',
+  notifyTo: process.env.NOTIFY_TO ?? '',
   aws: {
     region: process.env.AWS_REGION ?? '',
     accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? '',

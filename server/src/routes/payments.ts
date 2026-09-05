@@ -5,6 +5,7 @@ import { ClientModel } from '../models/Client.js'
 import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify, verifyWebhookSignature } from '../services/paystack.js'
+import { notifyClinician, planPurchaseEmail, storeOrderEmail } from '../services/notify.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
 
 const initializeSchema = z.object({
@@ -109,6 +110,14 @@ paymentsRouter.post('/verify', async (req, res, next) => {
     }
 
     const status = data.status === 'success' ? 'success' : 'failed'
+    const existing = await TransactionModel.findOne({ reference })
+
+    if (!existing) {
+      res.status(404).json({ error: 'Transaction not found for this reference.' })
+      return
+    }
+    const wasPending = existing.status === 'pending'
+
     const transaction = await TransactionModel.findOneAndUpdate(
       { reference },
       {
@@ -119,19 +128,27 @@ paymentsRouter.post('/verify', async (req, res, next) => {
       { new: true },
     )
 
-    if (!transaction) {
-      res.status(404).json({ error: 'Transaction not found for this reference.' })
-      return
-    }
-
     if (status === 'success') {
       await ClientModel.updateOne(
-        { clientId: transaction.clientId },
+        { clientId: existing.clientId },
         { $set: { paystackReference: reference } },
       )
+      // Notify once — only on the pending → success transition.
+      if (wasPending && transaction) {
+        const client = await ClientModel.findOne({ clientId: existing.clientId }).lean()
+        const { subject, html } = planPurchaseEmail({
+          customerName: client?.fullName ?? 'Customer',
+          customerEmail: client?.email ?? '',
+          customerPhone: client?.phone ?? '',
+          plan: transaction.planTier ?? 'plan',
+          amount: transaction.amount ?? 0,
+          reference,
+        })
+        await notifyClinician(subject, html)
+      }
     }
 
-    res.json({ reference, status, clientId: transaction.clientId, plan: transaction.planTier })
+    res.json({ reference, status, clientId: existing.clientId, plan: existing.planTier })
   } catch (err) {
     next(err)
   }
@@ -147,16 +164,50 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
     }
     const event = req.body as { event?: string; data?: { reference?: string; channel?: string } }
     if (event.event === 'charge.success' && event.data?.reference) {
-      await TransactionModel.updateOne(
-        { reference: event.data.reference },
+      const reference = event.data.reference
+      // Filters include status so notifications fire exactly once per payment.
+      const txRes = await TransactionModel.updateOne(
+        { reference, status: 'pending' },
         { $set: { status: 'success', paidAt: new Date() } },
       )
       // Store orders live in OrderModel — without this they stay pending
       // when the customer doesn't return to the site after paying.
-      await OrderModel.updateOne(
-        { paymentReference: event.data.reference },
+      const ordRes = await OrderModel.updateOne(
+        { paymentReference: reference, status: 'pending' },
         { $set: { status: 'paid', channel: event.data.channel } },
       )
+      if (txRes.modifiedCount > 0) {
+        const transaction = await TransactionModel.findOne({ reference }).lean()
+        const client = transaction
+          ? await ClientModel.findOne({ clientId: transaction.clientId }).lean()
+          : null
+        if (transaction) {
+          const { subject, html } = planPurchaseEmail({
+            customerName: client?.fullName ?? 'Customer',
+            customerEmail: client?.email ?? '',
+            customerPhone: client?.phone ?? '',
+            plan: transaction.planTier ?? 'plan',
+            amount: transaction.amount ?? 0,
+            reference,
+          })
+          await notifyClinician(subject, html)
+        }
+      }
+      if (ordRes.modifiedCount > 0) {
+        const order = await OrderModel.findOne({ paymentReference: reference }).lean()
+        if (order) {
+          const { subject, html } = storeOrderEmail({
+            orderId: order.orderId,
+            items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, salePrice: i.salePrice })),
+            total: order.total,
+            customerName: order.customerName,
+            customerEmail: order.customerEmail,
+            customerPhone: order.customerPhone ?? '',
+            reference,
+          })
+          await notifyClinician(subject, html)
+        }
+      }
     }
     res.json({ received: true })
   } catch (err) {

@@ -5,6 +5,7 @@ import { ProductModel } from '../models/Product.js'
 import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify } from '../services/paystack.js'
+import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -224,6 +225,7 @@ storeRouter.post('/orders/verify', async (req, res, next) => {
       res.status(404).json({ error: 'Order not found for this reference.' })
       return
     }
+    const wasPending = order.status === 'pending'
 
     // Paystack reports amounts in kobo — the paid amount must match the order total.
     if (status === 'paid' && data.amount !== Math.round(order.total * 100)) {
@@ -251,6 +253,19 @@ storeRouter.post('/orders/verify', async (req, res, next) => {
           status: 'success',
           channel: data.channel ?? undefined,
         })
+      }
+      // Notify once — only on the pending → paid transition.
+      if (wasPending) {
+        const { subject, html } = storeOrderEmail({
+          orderId: order.orderId,
+          items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, salePrice: i.salePrice })),
+          total: order.total,
+          customerName: order.customerName,
+          customerEmail: order.customerEmail,
+          customerPhone: order.customerPhone ?? '',
+          reference,
+        })
+        await notifyClinician(subject, html)
       }
     }
 
