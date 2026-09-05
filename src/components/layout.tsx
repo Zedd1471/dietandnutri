@@ -62,6 +62,8 @@ export function PublicLayout() {
 
   useEffect(() => {
     setMenuOpen(false)
+    setCartOpen(false)
+    setCheckoutOpen(false)
   }, [location.pathname])
 
   return (

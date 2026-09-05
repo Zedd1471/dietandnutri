@@ -32,30 +32,10 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
     setError('')
     setProcessing(true)
 
-    try {
-      const response = await fetch('/api/store/orders/initialize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          name,
-          phone,
-          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        }),
-      })
-      const data = (await response.json()) as {
-        authorization_url?: string
-        reference?: string
-        orderId?: string
-        error?: string
-      }
-      if (!response.ok || !data.authorization_url) {
-        throw new Error(data.error ?? 'Payment could not be initialized.')
-      }
-      clearCart()
-      window.location.href = data.authorization_url
-      return
-    } catch {
+    // Local-dev fallback: fabricate an order only when the backend is
+    // unreachable (network failure) or explicitly unconfigured (503).
+    // Every other failure is a REAL error and must be shown, never confirmed.
+    function sandboxFallback() {
       const ref = `STO-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
       sessionStorage.setItem(
         'dietplus.store-order',
@@ -67,6 +47,37 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
       )
       clearCart()
       navigate('/store/order/success?reference=' + ref)
+    }
+
+    try {
+      const response = await fetch('/api/store/orders/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          name,
+          phone,
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        }),
+      })
+      const data = (await response.json().catch(() => null)) as {
+        authorization_url?: string
+        reference?: string
+        orderId?: string
+        error?: string
+      } | null
+      if (response.ok && data?.authorization_url) {
+        clearCart()
+        window.location.href = data.authorization_url
+        return
+      }
+      if (response.status === 503) {
+        sandboxFallback()
+        return
+      }
+      setError(data?.error ?? 'Payment could not be initialized.')
+    } catch {
+      sandboxFallback()
     } finally {
       setProcessing(false)
     }

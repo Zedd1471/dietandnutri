@@ -34,23 +34,10 @@ function PaystackModal({
     setInitError('')
     setProcessing(true)
 
-    try {
-      const response = await fetch('/api/payments/initialize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: `checkout-${Date.now()}@dietnutriplus.com`, plan: selected.id }),
-      })
-      const data = (await response.json()) as {
-        authorization_url?: string
-        reference?: string
-        error?: string
-      }
-      if (!response.ok || !data.authorization_url) {
-        throw new Error(data.error ?? 'Payments are not configured on the server.')
-      }
-      window.location.href = data.authorization_url
-      return
-    } catch {
+    // Local-dev fallback: fabricate a checkout only when the backend is
+    // unreachable (network failure) or explicitly unconfigured (503).
+    // Every other failure is a REAL error and must be shown, never confirmed.
+    function sandboxFallback() {
       const ref = `PSK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
       sessionStorage.setItem(
         'dietplus.checkout',
@@ -62,6 +49,30 @@ function PaystackModal({
         }),
       )
       navigate('/intake')
+    }
+
+    try {
+      const response = await fetch('/api/payments/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: `checkout-${Date.now()}@dietnutriplus.com`, plan: selected.id }),
+      })
+      const data = (await response.json().catch(() => null)) as {
+        authorization_url?: string
+        reference?: string
+        error?: string
+      } | null
+      if (response.ok && data?.authorization_url) {
+        window.location.href = data.authorization_url
+        return
+      }
+      if (response.status === 503) {
+        sandboxFallback()
+        return
+      }
+      setInitError(data?.error ?? 'Payments are not configured on the server.')
+    } catch {
+      sandboxFallback()
     } finally {
       setProcessing(false)
     }
