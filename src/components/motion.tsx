@@ -97,8 +97,12 @@ export function PageTransition({ children }: { children: ReactNode }) {
 
 export function AnimatedOutlet() {
   const location = useLocation()
+  // NOTE: no mode="wait" here. Waiting for the exiting page blocks the
+  // entering page, and when the entering route still has a lazy chunk
+  // in flight (Suspense), the transition can stall forever leaving a
+  // blank page. Sync mode lets enter/exit overlap safely.
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence initial={false}>
       <PageTransition key={location.pathname}>
         <Outlet />
       </PageTransition>
