@@ -8,7 +8,7 @@ import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify } from '../services/paystack.js'
 import { getCallbackUrl } from '../lib/callback.js'
 import { notifyClinician, storeOrderEmail } from '../services/notify.js'
-import { env, hasMongo, hasPaystack } from '../config/env.js'
+import { hasMongo, hasPaystack } from '../config/env.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const DEFAULT_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']

@@ -5,9 +5,9 @@ import { ClientModel } from '../models/Client.js'
 import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify, verifyWebhookSignature } from '../services/paystack.js'
-import { notifyClinician, planPurchaseEmail, storeOrderEmail } from '../services/notify.js'
+import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { getCallbackUrl } from '../lib/callback.js'
-import { env, hasMongo, hasPaystack } from '../config/env.js'
+import { hasMongo, hasPaystack } from '../config/env.js'
 
 const initializeSchema = z.object({
   email: z.string().email(),
@@ -117,9 +117,8 @@ paymentsRouter.post('/verify', async (req, res, next) => {
       res.status(404).json({ error: 'Transaction not found for this reference.' })
       return
     }
-    const wasPending = existing.status === 'pending'
 
-    const transaction = await TransactionModel.findOneAndUpdate(
+    await TransactionModel.findOneAndUpdate(
       { reference },
       {
         status,
@@ -134,19 +133,9 @@ paymentsRouter.post('/verify', async (req, res, next) => {
         { clientId: existing.clientId },
         { $set: { paystackReference: reference } },
       )
-      // Notify once — only on the pending → success transition.
-      if (wasPending && transaction) {
-        const client = await ClientModel.findOne({ clientId: existing.clientId }).lean()
-        const { subject, html } = planPurchaseEmail({
-          customerName: client?.fullName ?? 'Customer',
-          customerEmail: client?.email ?? '',
-          customerPhone: client?.phone ?? '',
-          plan: transaction.planTier ?? 'plan',
-          amount: transaction.amount ?? 0,
-          reference,
-        })
-        await notifyClinician(subject, html)
-      }
+      // No email here on purpose: at payment time we only hold a checkout
+      // placeholder identity. The clinician is notified when the customer
+      // completes the intake assessment with real details (see assessments).
     }
 
     res.json({ reference, status, clientId: existing.clientId, plan: existing.planTier })
@@ -166,34 +155,17 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
     const event = req.body as { event?: string; data?: { reference?: string; channel?: string } }
     if (event.event === 'charge.success' && event.data?.reference) {
       const reference = event.data.reference
-      // Filters include status so notifications fire exactly once per payment.
-      const txRes = await TransactionModel.updateOne(
+      await TransactionModel.updateOne(
         { reference, status: 'pending' },
         { $set: { status: 'success', paidAt: new Date() } },
       )
       // Store orders live in OrderModel — without this they stay pending
       // when the customer doesn't return to the site after paying.
+      // Filter includes status so the notification below fires exactly once.
       const ordRes = await OrderModel.updateOne(
         { paymentReference: reference, status: 'pending' },
         { $set: { status: 'paid', channel: event.data.channel } },
       )
-      if (txRes.modifiedCount > 0) {
-        const transaction = await TransactionModel.findOne({ reference }).lean()
-        const client = transaction
-          ? await ClientModel.findOne({ clientId: transaction.clientId }).lean()
-          : null
-        if (transaction) {
-          const { subject, html } = planPurchaseEmail({
-            customerName: client?.fullName ?? 'Customer',
-            customerEmail: client?.email ?? '',
-            customerPhone: client?.phone ?? '',
-            plan: transaction.planTier ?? 'plan',
-            amount: transaction.amount ?? 0,
-            reference,
-          })
-          await notifyClinician(subject, html)
-        }
-      }
       if (ordRes.modifiedCount > 0) {
         const order = await OrderModel.findOne({ paymentReference: reference }).lean()
         if (order) {

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { AssessmentModel } from '../models/Assessment.js'
 import { ClientModel } from '../models/Client.js'
 import { TransactionModel } from '../models/Transaction.js'
+import { notifyClinician, planPurchaseEmail } from '../services/notify.js'
 import { hasMongo } from '../config/env.js'
 
 const assessmentSchema = z.object({
@@ -53,6 +54,7 @@ assessmentsRouter.post('/', async (req, res, next) => {
       Math.round((data.weight_kg / Math.pow(data.height_cm / 100, 2)) * 10) / 10
 
     const assessmentId = `a-${randomUUID().slice(0, 12)}`
+    const prior = await AssessmentModel.exists({ clientId: data.clientId })
     await AssessmentModel.updateOne(
       { clientId: data.clientId },
       {
@@ -88,6 +90,24 @@ assessmentsRouter.post('/', async (req, res, next) => {
         },
       },
     )
+
+    // Notify once, on first submission — this is the first moment we hold the
+    // customer's real name, email, and phone number.
+    if (!prior) {
+      const transaction = await TransactionModel.findOne({
+        clientId: data.clientId,
+        status: 'success',
+      }).lean()
+      const { subject, html } = planPurchaseEmail({
+        customerName: data.fullName,
+        customerEmail: data.email.toLowerCase(),
+        customerPhone: data.phone ?? '',
+        plan: transaction?.planTier ?? 'plan',
+        amount: transaction?.amount ?? 0,
+        reference: data.reference ?? transaction?.reference ?? '',
+      })
+      await notifyClinician(subject, html)
+    }
 
     res.json({ assessmentId, clientId: data.clientId, calculated_bmi: bmi })
   } catch (err) {
