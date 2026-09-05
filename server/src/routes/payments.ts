@@ -18,13 +18,6 @@ const verifySchema = z.object({
   reference: z.string().min(1),
 })
 
-const opayInitializeSchema = z.object({
-  email: z.string().email(),
-  fullName: z.string().min(1).optional(),
-  phone: z.string().optional(),
-  plan: z.enum(['essential', 'plus', 'clinical']),
-})
-
 export const paymentsRouter = Router()
 
 paymentsRouter.post('/initialize', async (req, res, next) => {
@@ -85,63 +78,6 @@ paymentsRouter.post('/initialize', async (req, res, next) => {
 
     res.json({
       authorization_url: init.data.authorization_url,
-      reference,
-      clientId,
-    })
-  } catch (err) {
-    next(err)
-  }
-})
-
-paymentsRouter.post('/initialize-opay', async (req, res, next) => {
-  try {
-    if (!hasMongo) {
-      res.status(503).json({
-        error: 'Database not configured (MONGODB_URI).',
-      })
-      return
-    }
-    const parsed = opayInitializeSchema.safeParse(req.body)
-    if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.issues[0].message })
-      return
-    }
-    const { email, fullName, phone, plan } = parsed.data
-    const planDef = { essential: 25000, plus: 45000, clinical: 80000 }[plan]
-    const reference = `OPAY-${randomUUID().slice(0, 16).toUpperCase()}`
-    const clientId = `c-${randomUUID().slice(0, 12)}`
-
-    // OPay sandbox redirect URL
-    const opayRedirectUrl = `https://sandboxcashier.opaycheckout.com/cashier?reference=${reference}&amount=${planDef}&currency=NGN&productId=${env.opayMerchantId}`
-
-    await ClientModel.updateOne(
-      { email: email.toLowerCase() },
-      {
-        $set: {
-          clientId,
-          email: email.toLowerCase(),
-          fullName: fullName ?? email.split('@')[0],
-          phone: phone ?? '',
-          planTier: plan,
-          opayReference: reference,
-        },
-      },
-      { upsert: true },
-    )
-
-    await TransactionModel.create({
-      transactionId: `txn-${randomUUID().slice(0, 12)}`,
-      reference,
-      clientId,
-      planTier: plan,
-      amount: planDef,
-      currency: 'NGN',
-      status: 'pending',
-      channel: 'opay',
-    })
-
-    res.json({
-      authorization_url: opayRedirectUrl,
       reference,
       clientId,
     })

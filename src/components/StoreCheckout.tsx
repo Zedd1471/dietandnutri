@@ -13,7 +13,6 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'opay'>('paystack')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
 
@@ -34,10 +33,7 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
     setProcessing(true)
 
     try {
-      const endpoint = paymentMethod === 'opay'
-        ? '/api/store/orders/initialize'
-        : '/api/store/orders/initialize'
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/store/orders/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -45,7 +41,6 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
           name,
           phone,
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-          paymentMethod,
         }),
       })
       const data = (await response.json()) as {
@@ -118,31 +113,9 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
           </div>
         </div>
 
-        <div style={{ marginTop: 16 }}>
-          <span className="label">Payment method</span>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button
-              type="button"
-              className={`btn ${paymentMethod === 'paystack' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1 }}
-              onClick={() => setPaymentMethod('paystack')}
-            >
-              Paystack
-            </button>
-            <button
-              type="button"
-              className={`btn ${paymentMethod === 'opay' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1 }}
-              onClick={() => setPaymentMethod('opay')}
-            >
-              OPay
-            </button>
-          </div>
-        </div>
-
         {error && <div className="alert alert-danger" style={{ marginTop: 12 }}>{error}</div>}
         <div className="alert alert-info" style={{ marginTop: 16 }}>
-          Pay securely online. Your order will be processed after payment confirmation.
+          Pay securely with Paystack — card, bank transfer, and OPay are all accepted. Your order will be processed after payment confirmation.
         </div>
         <div className="row" style={{ marginTop: 20, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onClose} disabled={processing}>

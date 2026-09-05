@@ -16,9 +16,6 @@ export const env = {
   paystackSecret: process.env.PAYSTACK_SECRET ?? '',
   paystackCallbackUrl:
     process.env.PAYSTACK_CALLBACK_URL ?? 'http://localhost:5173/payment/callback',
-  opayPublicKey: process.env.OPAY_PUBLIC_KEY ?? '',
-  opaySecretKey: process.env.OPAY_SECRET_KEY ?? '',
-  opayMerchantId: process.env.OPAY_MERCHANT_ID ?? '',
   aws: {
     region: process.env.AWS_REGION ?? '',
     accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? '',
@@ -33,7 +30,6 @@ export const env = {
 
 export const hasMongo = Boolean(env.mongoUri)
 export const hasPaystack = Boolean(env.paystackSecret)
-export const hasOpay = Boolean(env.opayPublicKey && env.opaySecretKey && env.opayMerchantId)
 export const hasAws = Boolean(
   env.aws.region && env.aws.accessKeyId && env.aws.secretAccessKey && env.aws.s3Bucket,
 )

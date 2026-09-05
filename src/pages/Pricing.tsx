@@ -20,7 +20,6 @@ function PaystackModal({
   const navigate = useNavigate()
   const [processing, setProcessing] = useState(false)
   const [initError, setInitError] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'opay'>('paystack')
   const selected = PLANS.find((p) => p.id === plan)!
 
   useEffect(() => {
@@ -36,10 +35,7 @@ function PaystackModal({
     setProcessing(true)
 
     try {
-      const endpoint = paymentMethod === 'opay'
-        ? '/api/payments/initialize-opay'
-        : '/api/payments/initialize'
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/payments/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: `checkout-${Date.now()}@dietnutriplus.com`, plan: selected.id }),
@@ -97,34 +93,9 @@ function PaystackModal({
           {selected.name} plan — ₦{selected.price.toLocaleString()}
         </p>
 
-        <div style={{ marginTop: 16 }}>
-          <span className="label">Payment method</span>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button
-              type="button"
-              className={`btn ${paymentMethod === 'paystack' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1 }}
-              onClick={() => setPaymentMethod('paystack')}
-            >
-              Paystack
-            </button>
-            <button
-              type="button"
-              className={`btn ${paymentMethod === 'opay' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1 }}
-              onClick={() => setPaymentMethod('opay')}
-            >
-              OPay
-            </button>
-          </div>
-        </div>
-
-
         {initError && <div className="alert alert-danger" style={{ marginTop: 12 }}>{initError}</div>}
         <div className="alert alert-info" style={{ marginTop: 16 }}>
-          {paymentMethod === 'paystack'
-            ? 'Pay securely with Paystack. After payment, you\u2019ll complete a short assessment to receive your plan.'
-            : 'Pay securely with OPay. After payment, you\u2019ll complete a short assessment to receive your plan.'}
+          Pay securely with Paystack — card, bank transfer, and OPay are all accepted. After payment, you&#8217;ll complete a short assessment to receive your plan.
           {' '}When the server is not configured, this runs in sandbox mode.
         </div>
         <div className="row" style={{ marginTop: 20, justifyContent: 'flex-end' }}>

@@ -25,7 +25,6 @@ const initializeOrderSchema = z.object({
   name: z.string().min(1),
   phone: z.string().optional(),
   items: z.array(z.object({ productId: z.string(), quantity: z.number().min(1) })).min(1),
-  paymentMethod: z.enum(['paystack', 'opay']).default('paystack'),
 })
 
 const verifyOrderSchema = z.object({
@@ -134,7 +133,7 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
     }
-    const { email, name, phone, items, paymentMethod } = parsed.data
+    const { email, name, phone, items } = parsed.data
 
     const productIds = items.map((i) => i.productId)
     const products = await ProductModel.find({ productId: { $in: productIds }, active: true }).lean()
@@ -160,23 +159,6 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
 
     const reference = `STO-${randomUUID().slice(0, 16).toUpperCase()}`
     const orderId = `ORD-${randomUUID().slice(0, 12)}`
-
-    if (paymentMethod === 'opay') {
-      const opayRedirectUrl = `https://sandboxcashier.opaycheckout.com/cashier?reference=${reference}&amount=${total}&currency=NGN&productId=${env.opayMerchantId}`
-      await OrderModel.create({
-        orderId,
-        items: orderItems,
-        total,
-        customerEmail: email.toLowerCase(),
-        customerName: name,
-        customerPhone: phone ?? '',
-        paymentReference: reference,
-        status: 'pending',
-        channel: 'opay',
-      })
-      res.json({ authorization_url: opayRedirectUrl, reference, orderId })
-      return
-    }
 
     const init = await paystackInitialize({
       email,
