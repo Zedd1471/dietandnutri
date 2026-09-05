@@ -2517,6 +2517,16 @@ a:hover {
     0 12px 32px rgba(0, 0, 0, 0.1);
 }
 
+.store-toggle-floating img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+[data-theme='dark'] .store-toggle-floating img {
+  filter: invert(1);
+}
+
 [data-theme='dark'] .store-toggle-floating {
   background: rgba(21, 32, 24, 0.8);
   border-color: rgba(74, 222, 128, 0.2);
@@ -3274,8 +3284,13 @@ a:hover {
 
   .store-toggle-floating,
   .floating-actions .theme-toggle {
-    width: 44px;
-    height: 44px;
+    width: 54px;
+    height: 54px;
+  }
+
+  .store-toggle-floating img {
+    width: 30px;
+    height: 30px;
   }
 
   .category-chips {

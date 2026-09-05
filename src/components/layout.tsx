@@ -7,6 +7,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { CartDrawer } from './CartDrawer'
 import { StoreCheckout } from './StoreCheckout'
 import brandLogo from '../assets/DN logo.png'
+import shoppingBagImg from '../assets/shopping-bag.png'
 
 function useScrolled(threshold = 8): boolean {
   const [scrolled, setScrolled] = useState(false)
@@ -112,7 +113,7 @@ export function PublicLayout() {
       </footer>
       <div className="floating-actions">
         <Link to="/store" className="store-toggle-floating" aria-label="NutriStore">
-          <ShoppingBagIcon size={22} />
+          <img src={shoppingBagImg} alt="" aria-hidden="true" />
         </Link>
         <ThemeToggle />
       </div>
