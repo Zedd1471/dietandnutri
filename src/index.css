@@ -2569,6 +2569,15 @@ a:hover {
 
 /* --- Cart badge --- */
 
+.nav-cart {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
 .nav-cart-img {
   width: 28px;
   height: 28px;

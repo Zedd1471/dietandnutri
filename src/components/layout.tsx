@@ -33,10 +33,10 @@ function ShoppingBagIcon({ size = 20 }: { size?: number }) {
 
 function CartIcon({ count }: { count: number }) {
   return (
-    <button type="button" className="nav-cart" aria-label={`Cart (${count} items)`}>
+    <span className="nav-cart" aria-hidden="true">
       <img src={cartImg} alt="" aria-hidden="true" className="nav-cart-img" />
       {count > 0 && <span className="cart-badge">{count > 99 ? '99+' : count}</span>}
-    </button>
+    </span>
   )
 }
 
