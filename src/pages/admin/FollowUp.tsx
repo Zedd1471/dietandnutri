@@ -182,17 +182,20 @@ export function FollowUp() {
             <div className={`followup-status followup-status-${client.status}`}>
               {daysLabel(client.daysUntilFollowUp)}
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                const subject = encodeURIComponent(`Follow-up: ${client.fullName} — Diet & NutriPlus`)
-                const body = encodeURIComponent(`Hi ${client.fullName.split(' ')[0]},\n\nThis is a reminder about your follow-up consultation.\n\nPlease let us know if you have any questions.\n\nBest regards,\nDiet & NutriPlus Team`)
-                window.open(`mailto:${client.email}?subject=${subject}&body=${body}`, '_blank')
-              }}
-            >
-              Send Reminder
-            </button>
+            {(() => {
+              const subject = encodeURIComponent(`Follow-up: ${client.fullName} — Diet & NutriPlus`)
+              const body = encodeURIComponent(
+                `Hi ${client.fullName.split(' ')[0]},\n\nThis is a reminder about your follow-up consultation.\n\nPlease let us know if you have any questions.\n\nBest regards,\nDiet & NutriPlus Team`,
+              )
+              return (
+                <a
+                  className="btn btn-secondary btn-sm"
+                  href={`mailto:${client.email}?subject=${subject}&body=${body}`}
+                >
+                  Send Reminder
+                </a>
+              )
+            })()}
           </div>
         ))}
       </div>
