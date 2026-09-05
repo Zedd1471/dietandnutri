@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCart } from '../lib/CartContext'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
+import shoppingBagGif from '../assets/shopping-bag.gif'
 
 const FALLBACK_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
 
@@ -83,13 +84,11 @@ export function Store() {
   return (
     <main className="container page">
       <Reveal>
-        <div className="section-title section-title-center">
-          <h2>
+        <div className="section-title section-title-center store-title">
+          <h2 className="store-heading">
+            <img src={shoppingBagGif} alt="" aria-hidden="true" className="store-heading-gif" />
             <span className="gradient-text-dark">NutriStore</span>
           </h2>
-          <p className="muted">
-            Healthy snacks and dried fruits, curated for your wellness journey.
-          </p>
         </div>
       </Reveal>
 
