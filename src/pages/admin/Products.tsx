@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { ProductForm } from '../../components/admin/ProductForm'
 import { Reveal } from '../../components/motion'
 
@@ -13,11 +13,20 @@ interface Product {
   active: boolean
 }
 
+interface Category {
+  categoryId: string
+  name: string
+}
+
 export function Products() {
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<(Product) | null>(null)
+  const [newCategory, setNewCategory] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const [addingCategory, setAddingCategory] = useState(false)
 
   async function loadProducts() {
     setLoading(true)
@@ -31,8 +40,18 @@ export function Products() {
     }
   }
 
+  async function loadCategories() {
+    try {
+      const data = await api<{ categories: Category[] }>('/admin/categories')
+      setCategories(data.categories ?? [])
+    } catch {
+      setCategories([])
+    }
+  }
+
   useEffect(() => {
     loadProducts()
+    loadCategories()
   }, [])
 
   async function handleCreate(data: { name: string; price: number; salePercent: number; category: string; image: string }) {
@@ -59,6 +78,35 @@ export function Products() {
     await api(`/admin/products/${productId}`, { method: 'DELETE' })
     loadProducts()
   }
+
+  async function handleAddCategory() {
+    const name = newCategory.trim()
+    if (!name) return
+    setCategoryError('')
+    setAddingCategory(true)
+    try {
+      await api('/admin/categories', { method: 'POST', body: JSON.stringify({ name }) })
+      setNewCategory('')
+      await loadCategories()
+    } catch (err) {
+      setCategoryError(err instanceof ApiError ? err.message : 'Could not add category.')
+    } finally {
+      setAddingCategory(false)
+    }
+  }
+
+  async function handleDeleteCategory(categoryId: string, name: string) {
+    if (!confirm(`Remove the "${name}" category?`)) return
+    setCategoryError('')
+    try {
+      await api(`/admin/categories/${categoryId}`, { method: 'DELETE' })
+      await loadCategories()
+    } catch (err) {
+      setCategoryError(err instanceof ApiError ? err.message : 'Could not remove category.')
+    }
+  }
+
+  const categoryNames = categories.map((c) => c.name)
 
   return (
     <div className="admin-store">
@@ -141,12 +189,56 @@ export function Products() {
         </Reveal>
       )}
 
+      <Reveal>
+        <div className="card category-manager">
+          <h3>Categories</h3>
+          <div className="category-list">
+            {categories.length === 0 && (
+              <p className="muted small">No categories yet — add one below.</p>
+            )}
+            {categories.map((cat) => (
+              <span key={cat.categoryId} className="badge badge-removable">
+                {cat.name}
+                <button
+                  type="button"
+                  className="badge-remove"
+                  aria-label={`Remove ${cat.name}`}
+                  onClick={() => handleDeleteCategory(cat.categoryId, cat.name)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="row category-add-row">
+            <input
+              type="text"
+              className="input"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="New category name"
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAddCategory() }}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={addingCategory || !newCategory.trim()}
+              onClick={handleAddCategory}
+            >
+              {addingCategory ? 'Adding…' : 'Add'}
+            </button>
+          </div>
+          {categoryError && <div className="alert alert-danger" style={{ marginTop: 12 }}>{categoryError}</div>}
+        </div>
+      </Reveal>
+
       {formOpen && (
-        <ProductForm onSubmit={handleCreate} onCancel={() => setFormOpen(false)} />
+        <ProductForm categories={categoryNames} onSubmit={handleCreate} onCancel={() => setFormOpen(false)} />
       )}
       {editing && (
         <ProductForm
           initial={editing}
+          categories={categoryNames}
           onSubmit={handleUpdate}
           onCancel={() => setEditing(null)}
         />

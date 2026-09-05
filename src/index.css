@@ -3071,6 +3071,59 @@ a:hover {
   margin: 0;
 }
 
+/* --- Category manager --- */
+
+.category-manager {
+  margin-bottom: 20px;
+}
+
+.category-manager h3 {
+  margin-bottom: 12px;
+}
+
+.category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge-removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+}
+
+.badge-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.badge-remove:hover {
+  background: #ef4444;
+  color: #fff;
+}
+
+.category-add-row {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.category-add-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
 .admin-table-wrap {
   overflow-x: auto;
 }

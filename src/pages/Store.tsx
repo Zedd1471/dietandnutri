@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useCart } from '../lib/CartContext'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
 
-const CATEGORIES = ['All', 'Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts'] as const
+const FALLBACK_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
 
 interface Product {
   productId: string
@@ -54,6 +54,7 @@ function ProductCard({ product }: { product: Product }) {
 
 export function Store() {
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES)
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState<string>('All')
 
@@ -64,8 +65,17 @@ export function Store() {
       .then((data) => setProducts(data.products ?? []))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false))
+    fetch('/api/store/categories')
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories)
+        }
+      })
+      .catch(() => {})
   }, [])
 
+  const chips = ['All', ...categories.filter((c) => c !== 'All')]
   const filtered = activeCategory === 'All'
     ? products
     : products.filter((p) => p.category === activeCategory)
@@ -85,7 +95,7 @@ export function Store() {
 
       <Reveal>
         <div className="category-chips">
-          {CATEGORIES.map((cat) => (
+          {chips.map((cat) => (
             <button
               key={cat}
               type="button"

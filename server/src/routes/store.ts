@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { ProductModel } from '../models/Product.js'
+import { CategoryModel } from '../models/Category.js'
 import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify } from '../services/paystack.js'
@@ -10,14 +11,34 @@ import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
 import { requireAuth } from '../middleware/auth.js'
 
-const CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts'] as const
+const DEFAULT_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
+
+// Seeds the original categories on first use so existing products keep working.
+// The client can rename/remove these afterwards from the admin panel.
+async function ensureDefaultCategories(): Promise<void> {
+  const count = await CategoryModel.countDocuments()
+  if (count > 0) return
+  await CategoryModel.insertMany(
+    DEFAULT_CATEGORIES.map((name) => ({
+      categoryId: `CAT-${randomUUID().slice(0, 12)}`,
+      name,
+      active: true,
+    })),
+  )
+}
+
+async function activeCategoryNames(): Promise<string[]> {
+  await ensureDefaultCategories()
+  const cats = await CategoryModel.find({ active: true }).sort({ name: 1 }).lean()
+  return cats.map((c) => c.name)
+}
 
 const createProductSchema = z.object({
   name: z.string().min(1),
   price: z.number().min(0),
   salePercent: z.number().min(0).max(100).default(0),
   image: z.string().min(1),
-  category: z.enum(CATEGORIES),
+  category: z.string().min(1),
 })
 
 const updateProductSchema = createProductSchema.partial()
@@ -65,8 +86,17 @@ adminStoreRouter.post('/products', requireAuth, async (req, res, next) => {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
     }
+    const validCategories = await activeCategoryNames()
+    if (!validCategories.includes(parsed.data.category.trim())) {
+      res.status(400).json({ error: `Unknown category. Available: ${validCategories.join(', ') || 'none'}.` })
+      return
+    }
     const productId = `PROD-${randomUUID().slice(0, 12)}`
-    const product = await ProductModel.create({ productId, ...parsed.data })
+    const product = await ProductModel.create({
+      productId,
+      ...parsed.data,
+      category: parsed.data.category.trim(),
+    })
     res.json({ product })
   } catch (err) {
     next(err)
@@ -84,6 +114,14 @@ adminStoreRouter.put('/products/:id', requireAuth, async (req, res, next) => {
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
+    }
+    if (parsed.data.category !== undefined) {
+      const validCategories = await activeCategoryNames()
+      if (!validCategories.includes(parsed.data.category.trim())) {
+        res.status(400).json({ error: `Unknown category. Available: ${validCategories.join(', ') || 'none'}.` })
+        return
+      }
+      parsed.data.category = parsed.data.category.trim()
     }
     const product = await ProductModel.findOneAndUpdate(
       { productId: req.params.id },
@@ -153,6 +191,96 @@ adminStoreRouter.put('/orders/:id/fulfill', requireAuth, async (req, res, next) 
       return
     }
     res.json({ order })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Public: list active categories
+storeRouter.get('/categories', async (_req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.json({ categories: [] })
+      return
+    }
+    res.json({ categories: await activeCategoryNames() })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: list categories with ids (for management)
+adminStoreRouter.get('/categories', requireAuth, async (_req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    await ensureDefaultCategories()
+    const categories = await CategoryModel.find({ active: true }).sort({ name: 1 }).lean()
+    res.json({ categories })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: create category
+adminStoreRouter.post('/categories', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const name = String(req.body?.name ?? '').trim()
+    if (!name) {
+      res.status(400).json({ error: 'Category name is required.' })
+      return
+    }
+    await ensureDefaultCategories()
+    const existing = await CategoryModel.findOne({ name }).collation({ locale: 'en', strength: 2 })
+    if (existing) {
+      if (!existing.active) {
+        existing.active = true
+        await existing.save()
+        res.json({ category: existing })
+        return
+      }
+      res.status(409).json({ error: 'Category already exists.' })
+      return
+    }
+    const category = await CategoryModel.create({
+      categoryId: `CAT-${randomUUID().slice(0, 12)}`,
+      name,
+      active: true,
+    })
+    res.json({ category })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: remove category (blocked while active products use it)
+adminStoreRouter.delete('/categories/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const category = await CategoryModel.findOne({ categoryId: req.params.id })
+    if (!category || !category.active) {
+      res.status(404).json({ error: 'Category not found.' })
+      return
+    }
+    const inUse = await ProductModel.countDocuments({ category: category.name, active: true })
+    if (inUse > 0) {
+      res.status(409).json({
+        error: `Cannot remove — ${inUse} active product${inUse === 1 ? '' : 's'} still use${inUse === 1 ? 's' : ''} this category. Move or remove them first.`,
+      })
+      return
+    }
+    category.active = false
+    await category.save()
+    res.json({ ok: true })
   } catch (err) {
     next(err)
   }

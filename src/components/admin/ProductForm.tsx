@@ -1,7 +1,5 @@
 import { useState, useRef } from 'react'
 
-const CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts'] as const
-
 interface ProductFormData {
   name: string
   price: number
@@ -12,6 +10,7 @@ interface ProductFormData {
 
 interface ProductFormProps {
   initial?: ProductFormData & { productId: string }
+  categories: string[]
   onSubmit: (data: ProductFormData) => Promise<void>
   onCancel: () => void
 }
@@ -25,11 +24,13 @@ function fileToBase64(file: File): Promise<string> {
   })
 }
 
-export function ProductForm({ initial, onSubmit, onCancel }: ProductFormProps) {
+export function ProductForm({ initial, categories, onSubmit, onCancel }: ProductFormProps) {
   const [name, setName] = useState(initial?.name ?? '')
   const [price, setPrice] = useState(initial?.price ?? 0)
   const [salePercent, setSalePercent] = useState(initial?.salePercent ?? 0)
-  const [category, setCategory] = useState<string>(initial?.category ?? CATEGORIES[0])
+  const [category, setCategory] = useState<string>(
+    initial?.category ?? categories[0] ?? '',
+  )
   const [image, setImage] = useState(initial?.image ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -55,6 +56,7 @@ export function ProductForm({ initial, onSubmit, onCancel }: ProductFormProps) {
     e.preventDefault()
     if (!name.trim()) { setError('Name is required.'); return }
     if (price <= 0) { setError('Price must be greater than 0.'); return }
+    if (!category) { setError('Please select a category.'); return }
     if (!image) { setError('Please upload a product image.'); return }
     setError('')
     setSubmitting(true)
@@ -112,7 +114,7 @@ export function ProductForm({ initial, onSubmit, onCancel }: ProductFormProps) {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>

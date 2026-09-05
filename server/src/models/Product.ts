@@ -10,7 +10,7 @@ const productSchema = new Schema(
     category: {
       type: String,
       required: true,
-      enum: ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts'],
+      trim: true,
       index: true,
     },
     active: { type: Boolean, default: true, index: true },
