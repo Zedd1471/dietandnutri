@@ -9,7 +9,6 @@ const firstName = DIETITIAN.name.split(' ')[0]
 const STATS = [
   { label: 'Licence', value: 'IDN · 2024' },
   { label: 'Experience', value: '6+ years' },
-  { label: 'Clinical sites', value: '3 hospitals' },
 ]
 
 export function About() {
