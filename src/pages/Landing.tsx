@@ -13,7 +13,7 @@ const SERVICES = [
   },
   {
     title: 'Clinician-Reviewed',
-    body: 'A licensed dietitian maps and validates your 7-day schedule before a precise PDF is generated.',
+    body: 'A licensed dietitian maps and validates your 7-day schedule before it reaches you.',
   },
 ]
 
@@ -75,7 +75,7 @@ export function Landing() {
         <Reveal>
           <div className="section-title" style={{ maxWidth: 560 }}>
             <h2>
-              A <span className="gradient-text-dark">deterministic</span> path
+              A <span className="gradient-text-dark">simple</span> path
               from assessment to plan.
             </h2>
           </div>
