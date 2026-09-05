@@ -2569,6 +2569,17 @@ a:hover {
 
 /* --- Cart badge --- */
 
+.nav-cart-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+}
+
+[data-theme='dark'] .nav-cart-img {
+  filter: invert(1);
+}
+
 .cart-badge {
   position: absolute;
   top: -4px;

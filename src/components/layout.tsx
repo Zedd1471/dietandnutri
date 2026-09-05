@@ -8,6 +8,7 @@ import { CartDrawer } from './CartDrawer'
 import { StoreCheckout } from './StoreCheckout'
 import brandLogo from '../assets/DN logo.png'
 import shoppingBagImg from '../assets/shopping-bag.png'
+import cartImg from '../assets/cart.png'
 
 function useScrolled(threshold = 8): boolean {
   const [scrolled, setScrolled] = useState(false)
@@ -33,10 +34,7 @@ function ShoppingBagIcon({ size = 20 }: { size?: number }) {
 function CartIcon({ count }: { count: number }) {
   return (
     <button type="button" className="nav-cart" aria-label={`Cart (${count} items)`}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
-        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-      </svg>
+      <img src={cartImg} alt="" aria-hidden="true" className="nav-cart-img" />
       {count > 0 && <span className="cart-badge">{count > 99 ? '99+' : count}</span>}
     </button>
   )
