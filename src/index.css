@@ -2637,6 +2637,10 @@ a:hover {
   object-fit: contain;
 }
 
+[data-theme='dark'] .store-heading-gif {
+  filter: invert(1);
+}
+
 [data-theme='dark'] .store-heading .gradient-text-dark {
   background: linear-gradient(100deg, #4ade80 0%, #86efac 50%, #d1fae5 100%);
   -webkit-background-clip: text;
