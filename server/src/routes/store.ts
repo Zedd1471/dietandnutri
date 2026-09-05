@@ -5,6 +5,7 @@ import { ProductModel } from '../models/Product.js'
 import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify } from '../services/paystack.js'
+import { getCallbackUrl } from '../lib/callback.js'
 import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
 import { requireAuth } from '../middleware/auth.js'
@@ -165,7 +166,7 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
       email,
       amount: total,
       reference,
-      callbackUrl: env.paystackCallbackUrl,
+      callbackUrl: getCallbackUrl(req),
       metadata: { orderId, type: 'store' },
     })
 

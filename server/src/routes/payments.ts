@@ -6,6 +6,7 @@ import { OrderModel } from '../models/Order.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify, verifyWebhookSignature } from '../services/paystack.js'
 import { notifyClinician, planPurchaseEmail, storeOrderEmail } from '../services/notify.js'
+import { getCallbackUrl } from '../lib/callback.js'
 import { env, hasMongo, hasPaystack } from '../config/env.js'
 
 const initializeSchema = z.object({
@@ -43,7 +44,7 @@ paymentsRouter.post('/initialize', async (req, res, next) => {
       email,
       amount: planDef,
       reference,
-      callbackUrl: env.paystackCallbackUrl,
+      callbackUrl: getCallbackUrl(req),
       metadata: { clientId, plan },
     })
 
