@@ -13,6 +13,7 @@ interface OrderData {
   orderId: string
   total: number
   items: OrderItem[]
+  customerAddress?: string
 }
 
 export function OrderSuccess() {
@@ -34,6 +35,7 @@ export function OrderSuccess() {
         orderId: `ORD-sandbox-${reference.slice(-6)}`,
         total: parsed.total,
         items: parsed.items,
+        customerAddress: parsed.address,
       })
       setStatus('success')
       sessionStorage.removeItem('dietplus.store-order')
@@ -48,7 +50,7 @@ export function OrderSuccess() {
       .then((r) => r.json())
       .then((data) => {
         if (data.status === 'paid') {
-          setOrder({ orderId: data.orderId, total: data.total, items: data.items })
+          setOrder({ orderId: data.orderId, total: data.total, items: data.items, customerAddress: data.customerAddress })
           setStatus('success')
         } else {
           setStatus('failed')
@@ -118,6 +120,11 @@ export function OrderSuccess() {
                 <span>Total</span>
                 <span className="cart-total-amount">₦{order.total.toLocaleString()}</span>
               </div>
+            )}
+            {order.customerAddress && (
+              <p className="small muted" style={{ marginTop: 12 }}>
+                Deliver to: {order.customerAddress}
+              </p>
             )}
           </div>
         )}

@@ -3518,6 +3518,181 @@ a:hover {
   }
 }
 
+/* --- Admin orders --- */
+
+.order-list {
+  display: grid;
+  gap: 16px;
+}
+
+.order-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.order-card-body {
+  padding-top: 12px;
+}
+
+.order-items {
+  margin-top: 8px;
+}
+
+.admin-stats .stat-card {
+  text-align: center;
+  padding: 18px 14px;
+}
+
+.admin-filters {
+  margin-bottom: 20px;
+}
+
+/* --- Admin mobile: tables, matrix, sidebar, orders --- */
+
+@media (max-width: 960px) {
+  .admin-shell .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-shell {
+    min-height: 100dvh;
+  }
+
+  .admin-main {
+    padding: 16px 12px 32px;
+    overflow-x: hidden;
+  }
+
+  /* Sticky top nav bar instead of a cramped sidebar */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar .brand {
+    font-size: 0.82rem;
+    margin: 0 8px 0 0;
+    white-space: nowrap;
+    gap: 6px;
+  }
+
+  .sidebar .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sidebar a {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+  }
+
+  .sidebar .btn-ghost {
+    margin: 0 0 0 auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Tables scroll smoothly with a minimum usable width */
+  .admin-table-wrap {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-table {
+    min-width: 560px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 10px 8px;
+    font-size: 0.8rem;
+  }
+
+  /* Meal matrix: compact cells, smooth horizontal scroll */
+  .matrix {
+    border-spacing: 4px;
+    min-width: 640px;
+  }
+
+  .matrix th,
+  .matrix td {
+    min-width: 104px;
+    padding: 6px;
+    font-size: 0.75rem;
+  }
+
+  .matrix td.meal-head {
+    min-width: 70px;
+  }
+
+  .matrix select,
+  .matrix input {
+    font-size: 16px;
+    padding: 8px 6px;
+  }
+
+  /* Stat cards stack full-width */
+  .admin-stats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .admin-stats .stat-card {
+    padding: 14px;
+  }
+
+  .admin-stats .stat {
+    font-size: 1.4rem;
+  }
+
+  /* Order cards */
+  .order-card-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .order-card-head .badge {
+    align-self: flex-start;
+  }
+
+  .admin-filters {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+
+  /* Admin forms and controls full-width */
+  .admin-main .row {
+    flex-wrap: wrap;
+  }
+
+  .admin-main .btn {
+    min-height: 44px;
+  }
+}
+
 /* --- Touch-friendly tap targets --- */
 @media (max-width: 720px) {
   .nav a,

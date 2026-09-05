@@ -13,6 +13,7 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
 
@@ -29,6 +30,10 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
       setError('Please fill in your name and email.')
       return
     }
+    if (address.trim().length < 5) {
+      setError('Please enter your delivery address.')
+      return
+    }
     setError('')
     setProcessing(true)
 
@@ -43,6 +48,7 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
           reference: ref,
           items: items.map((i) => ({ productId: i.productId, name: i.name, quantity: i.quantity, salePrice: Math.round(i.price * (1 - i.salePercent / 100)) })),
           total: getTotal(),
+          address: address.trim(),
         }),
       )
       clearCart()
@@ -57,6 +63,7 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
           email,
           name,
           phone,
+          address: address.trim(),
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
         }),
       })
@@ -120,6 +127,16 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+234 801 234 5678"
+            />
+          </div>
+          <div className="field">
+            <label className="label">Delivery Address</label>
+            <textarea
+              className="textarea"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Street, area, city, state"
+              rows={2}
             />
           </div>
         </div>

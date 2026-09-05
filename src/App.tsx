@@ -31,6 +31,9 @@ const FollowUp = lazy(() =>
 const Products = lazy(() =>
   import('./pages/admin/Products').then((m) => ({ default: m.Products })),
 )
+const Orders = lazy(() =>
+  import('./pages/admin/Orders').then((m) => ({ default: m.Orders })),
+)
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -79,6 +82,7 @@ export default function App() {
             <Route path="/admin/build/:id" element={<BuildMatrix />} />
             <Route path="/admin/follow-up" element={<FollowUp />} />
             <Route path="/admin/store" element={<Products />} />
+            <Route path="/admin/orders" element={<Orders />} />
           </Route>
 
           <Route path="*" element={<Landing />} />

@@ -92,6 +92,7 @@ export interface StoreOrderDetails {
   customerName: string
   customerEmail: string
   customerPhone?: string
+  customerAddress?: string
   reference: string
 }
 
@@ -108,11 +109,12 @@ export function storeOrderEmail(d: StoreOrderDetails): { subject: string; html: 
     row('Customer', d.customerName) +
       row('Email', d.customerEmail) +
       row('Phone', d.customerPhone || '—') +
+      row('Delivery address', d.customerAddress || '—') +
       row('Reference', d.reference) +
       `<tr><td colspan="2" style="padding:12px 0 4px;font-weight:700">Items</td></tr>` +
       itemRows +
       `<tr><td style="padding:12px 12px 0 0;font-weight:700">Total</td><td style="padding:12px 0 0;font-weight:700;text-align:right">₦${d.total.toLocaleString()}</td></tr>`,
-    { href: '/admin/store', label: 'Open NutriStore' },
+    { href: '/admin/orders', label: 'Open Orders' },
   )
   return { subject, html }
 }

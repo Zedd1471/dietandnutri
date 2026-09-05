@@ -158,6 +158,12 @@ export function AdminLayout() {
         >
           NutriStore
         </NavLink>
+        <NavLink
+          to="/admin/orders"
+          className={({ isActive }) => (isActive ? 'active' : '')}
+        >
+          Orders
+        </NavLink>
         <button type="button" className="btn btn-ghost" onClick={handleLogout}>
           Sign out
         </button>

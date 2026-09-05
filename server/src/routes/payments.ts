@@ -204,6 +204,7 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
             customerName: order.customerName,
             customerEmail: order.customerEmail,
             customerPhone: order.customerPhone ?? '',
+            customerAddress: order.customerAddress,
             reference,
           })
           await notifyClinician(subject, html)

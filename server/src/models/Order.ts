@@ -19,6 +19,7 @@ const orderSchema = new Schema(
     customerEmail: { type: String, required: true, lowercase: true, trim: true },
     customerName: { type: String, required: true, trim: true },
     customerPhone: { type: String, trim: true, default: '' },
+    customerAddress: { type: String, required: true, trim: true },
     paymentReference: { type: String, index: true },
     status: {
       type: String,

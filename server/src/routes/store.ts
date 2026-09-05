@@ -26,6 +26,7 @@ const initializeOrderSchema = z.object({
   email: z.string().email(),
   name: z.string().min(1),
   phone: z.string().optional(),
+  address: z.string().min(5, 'Delivery address is required.'),
   items: z.array(z.object({ productId: z.string(), quantity: z.number().min(1) })).min(1),
 })
 
@@ -121,6 +122,42 @@ adminStoreRouter.delete('/products/:id', requireAuth, async (req, res, next) => 
   }
 })
 
+// Admin: list orders (newest first)
+adminStoreRouter.get('/orders', requireAuth, async (_req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const orders = await OrderModel.find().sort({ createdAt: -1 }).lean()
+    res.json({ orders })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: mark order fulfilled
+adminStoreRouter.put('/orders/:id/fulfill', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const order = await OrderModel.findOneAndUpdate(
+      { orderId: req.params.id },
+      { $set: { status: 'fulfilled' } },
+      { new: true },
+    ).lean()
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' })
+      return
+    }
+    res.json({ order })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // Public: initialize order payment
 storeRouter.post('/orders/initialize', async (req, res, next) => {
   try {
@@ -135,7 +172,7 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
     }
-    const { email, name, phone, items } = parsed.data
+    const { email, name, phone, address, items } = parsed.data
 
     const productIds = items.map((i) => i.productId)
     const products = await ProductModel.find({ productId: { $in: productIds }, active: true }).lean()
@@ -182,6 +219,7 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
       customerEmail: email.toLowerCase(),
       customerName: name,
       customerPhone: phone ?? '',
+      customerAddress: address.trim(),
       paymentReference: reference,
       status: 'pending',
     })
@@ -264,13 +302,22 @@ storeRouter.post('/orders/verify', async (req, res, next) => {
           customerName: order.customerName,
           customerEmail: order.customerEmail,
           customerPhone: order.customerPhone ?? '',
+          customerAddress: order.customerAddress,
           reference,
         })
         await notifyClinician(subject, html)
       }
     }
 
-    res.json({ reference, status, orderId: order.orderId, total: order.total, items: order.items })
+    res.json({
+      reference,
+      status,
+      orderId: order.orderId,
+      total: order.total,
+      items: order.items,
+      customerName: order.customerName,
+      customerAddress: order.customerAddress,
+    })
   } catch (err) {
     next(err)
   }
