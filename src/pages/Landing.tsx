@@ -9,7 +9,7 @@ const SERVICES = [
   },
   {
     title: 'Evidence-Based',
-    body: 'Standard clinical guidance is embedded into every document: hydration targets, oil limits, and micronutrient anchors.',
+    body: 'Every plan includes practical guidance on hydration, healthy oils, and key nutrients.',
   },
   {
     title: 'Clinician-Reviewed',
