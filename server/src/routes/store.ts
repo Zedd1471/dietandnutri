@@ -167,6 +167,9 @@ adminStoreRouter.get('/orders', requireAuth, async (_req, res, next) => {
       res.status(503).json({ error: 'Database not configured.' })
       return
     }
+    // Lazy sweep: drop stale pending orders past their 12h window
+    // (backs up the TTL index for anything it hasn't collected yet).
+    await OrderModel.deleteMany({ status: 'pending', expiresAt: { $lt: new Date() } })
     const orders = await OrderModel.find().sort({ createdAt: -1 }).lean()
     res.json({ orders })
   } catch (err) {
@@ -350,6 +353,7 @@ storeRouter.post('/orders/initialize', async (req, res, next) => {
       customerAddress: address.trim(),
       paymentReference: reference,
       status: 'pending',
+      expiresAt: new Date(Date.now() + 12 * 3600 * 1000),
     })
 
     res.json({

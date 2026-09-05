@@ -28,8 +28,16 @@ const orderSchema = new Schema(
       index: true,
     },
     channel: { type: String },
+    // Pending orders self-destruct 12h after creation (see route). The
+    // partial index exempts non-pending orders, so paid ones live forever.
+    expiresAt: { type: Date },
   },
   { timestamps: true },
+)
+
+orderSchema.index(
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { status: 'pending' } },
 )
 
 export type Order = InferSchemaType<typeof orderSchema>

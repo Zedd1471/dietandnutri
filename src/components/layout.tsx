@@ -168,6 +168,9 @@ export function AdminLayout() {
       <main className="admin-main">
         <AnimatedOutlet />
       </main>
+      <div className="theme-toggle-floating">
+        <ThemeToggle />
+      </div>
     </div>
   )
 }

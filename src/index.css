@@ -2135,6 +2135,15 @@ a:hover {
     linear-gradient(180deg, #121e16 0%, #0f1a14 100%);
 }
 
+[data-theme='dark'] .admin-table th {
+  color: var(--color-text-muted);
+}
+
+[data-theme='dark'] .order-card,
+[data-theme='dark'] .admin-table-wrap {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
 [data-theme='dark'] .matrix th {
   background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(34, 197, 94, 0.12));
   color: #9ca3af;
@@ -3825,6 +3834,67 @@ a:hover {
 
   .admin-main .btn {
     min-height: 44px;
+  }
+}
+
+/* --- Client registry: stacked cards on mobile, no horizontal scroll --- */
+
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tbody tr {
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: var(--color-surface-raised);
+  }
+
+  .table tbody tr:hover {
+    background: var(--color-surface-raised);
+  }
+
+  .table td {
+    border: none;
+    padding: 5px 0;
+    white-space: normal;
+    font-size: 0.88rem;
+  }
+
+  .table td::before {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    margin-bottom: 2px;
+  }
+
+  .table td:nth-child(1)::before { content: 'Client'; }
+  .table td:nth-child(2)::before { content: 'Contact'; }
+  .table td:nth-child(3)::before { content: 'Payment'; }
+  .table td:nth-child(4)::before { content: 'Amount'; }
+  .table td:nth-child(5)::before { content: 'Assessment'; }
+  .table td:nth-child(6)::before { content: 'Plan'; }
+  .table td:nth-child(7)::before { content: none; }
+
+  .table td:nth-child(7) {
+    margin-top: 8px;
+  }
+
+  .table td:nth-child(7) .btn {
+    width: 100%;
   }
 }
 
