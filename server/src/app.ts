@@ -7,7 +7,7 @@ import { assessmentsRouter } from './routes/assessments.js'
 import { adminRouter } from './routes/admin.js'
 import { pdfRouter } from './routes/pdf.js'
 import { followUpRouter } from './routes/followup.js'
-import { storeRouter } from './routes/store.js'
+import { storeRouter, adminStoreRouter } from './routes/store.js'
 import { rateLimit } from './middleware/rateLimit.js'
 import { requestLogger, sanitizeBody } from './middleware/logging.js'
 import { securityHeaders } from './middleware/security.js'
@@ -47,7 +47,7 @@ export function createApp() {
   app.use('/api/admin', adminRouter)
   app.use('/api/admin', followUpRouter)
   app.use('/api/store', storeRouter)
-  app.use('/api/admin', storeRouter)
+  app.use('/api/admin', adminStoreRouter)
   app.use('/api', pdfRouter)
 
   app.get('/api/health', (_req, res) => {

@@ -34,6 +34,9 @@ const verifyOrderSchema = z.object({
 
 export const storeRouter = Router()
 
+// Mounted at /api/admin — public product/order routes live on storeRouter.
+export const adminStoreRouter = Router()
+
 // Public: list active products
 storeRouter.get('/products', async (_req, res, next) => {
   try {
@@ -49,7 +52,7 @@ storeRouter.get('/products', async (_req, res, next) => {
 })
 
 // Admin: create product
-storeRouter.post('/admin/products', requireAuth, async (req, res, next) => {
+adminStoreRouter.post('/products', requireAuth, async (req, res, next) => {
   try {
     if (!hasMongo) {
       res.status(503).json({ error: 'Database not configured.' })
@@ -69,7 +72,7 @@ storeRouter.post('/admin/products', requireAuth, async (req, res, next) => {
 })
 
 // Admin: update product
-storeRouter.put('/admin/products/:id', requireAuth, async (req, res, next) => {
+adminStoreRouter.put('/products/:id', requireAuth, async (req, res, next) => {
   try {
     if (!hasMongo) {
       res.status(503).json({ error: 'Database not configured.' })
@@ -96,7 +99,7 @@ storeRouter.put('/admin/products/:id', requireAuth, async (req, res, next) => {
 })
 
 // Admin: soft-delete product
-storeRouter.delete('/admin/products/:id', requireAuth, async (req, res, next) => {
+adminStoreRouter.delete('/products/:id', requireAuth, async (req, res, next) => {
   try {
     if (!hasMongo) {
       res.status(503).json({ error: 'Database not configured.' })
