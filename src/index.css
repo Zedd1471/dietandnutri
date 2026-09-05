@@ -3837,64 +3837,54 @@ a:hover {
   }
 }
 
-/* --- Client registry: stacked cards on mobile, no horizontal scroll --- */
+/* --- Client registry cards --- */
+
+.client-list {
+  display: grid;
+  gap: 12px;
+}
+
+.client-card {
+  padding: 16px;
+}
+
+.client-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.client-identity {
+  min-width: 0;
+}
+
+.client-identity strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-top .btn {
+  flex-shrink: 0;
+}
+
+.client-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
 
 @media (max-width: 720px) {
-  .table thead {
-    display: none;
+  .client-card {
+    padding: 14px;
   }
 
-  .table,
-  .table tbody,
-  .table tr,
-  .table td {
-    display: block;
-    width: 100%;
-  }
-
-  .table tbody tr {
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
-    margin-bottom: 12px;
-    padding: 12px 14px;
-    background: var(--color-surface-raised);
-  }
-
-  .table tbody tr:hover {
-    background: var(--color-surface-raised);
-  }
-
-  .table td {
-    border: none;
-    padding: 5px 0;
-    white-space: normal;
-    font-size: 0.88rem;
-  }
-
-  .table td::before {
-    display: block;
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--color-text-muted);
-    margin-bottom: 2px;
-  }
-
-  .table td:nth-child(1)::before { content: 'Client'; }
-  .table td:nth-child(2)::before { content: 'Contact'; }
-  .table td:nth-child(3)::before { content: 'Payment'; }
-  .table td:nth-child(4)::before { content: 'Amount'; }
-  .table td:nth-child(5)::before { content: 'Assessment'; }
-  .table td:nth-child(6)::before { content: 'Plan'; }
-  .table td:nth-child(7)::before { content: none; }
-
-  .table td:nth-child(7) {
-    margin-top: 8px;
-  }
-
-  .table td:nth-child(7) .btn {
-    width: 100%;
+  .client-top .btn {
+    padding: 8px 14px;
+    font-size: 0.85rem;
   }
 }
 

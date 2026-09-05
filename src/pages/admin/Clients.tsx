@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMockClients, type ClientRecord } from '../../lib/store'
 import { api } from '../../lib/api'
-import { Badge, Button, Card } from '../../components/ui'
+import { Badge, Card } from '../../components/ui'
 
 export function Clients() {
   const [records, setRecords] = useState<ClientRecord[]>([])
@@ -64,65 +64,40 @@ export function Clients() {
         </Card>
       </div>
 
-      <Card>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Contact</th>
-              <th>Payment</th>
-              <th>Amount</th>
-              <th>Assessment</th>
-              <th>Plan</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((r) => (
-              <tr key={r.client.clientId}>
-                <td>
-                  <strong>{r.client.fullName}</strong>
-                  <div className="muted small">{r.client.clientId}</div>
-                </td>
-                <td>
-                  <div>{r.client.email}</div>
-                  <div className="muted small">{r.client.phone || '—'}</div>
-                </td>
-                <td>
-                  {r.transaction ? (
-                    <>
-                      <Badge tone={r.transaction.status}>{r.transaction.status}</Badge>
-                      <div className="muted small">{r.transaction.transactionId}</div>
-                    </>
-                  ) : (
-                    <Badge tone="pending">pending</Badge>
-                  )}
-                </td>
-                <td>{r.transaction ? `₦${r.transaction.amount.toLocaleString()}` : '—'}</td>
-                <td>
-                  {r.assessment?.completed ? (
-                    <Badge tone="success">completed</Badge>
-                  ) : (
-                    <Badge tone="pending">incomplete</Badge>
-                  )}
-                </td>
-                <td>
-                  {r.plan ? (
-                    <Badge tone="success">built</Badge>
-                  ) : (
-                    <Badge tone="pending">not built</Badge>
-                  )}
-                </td>
-                <td>
-                  <Link to={`/admin/build/${r.client.clientId}`}>
-                    <Button variant="secondary">Build plan</Button>
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <div className="client-list">
+        {records.map((r) => (
+          <Card key={r.client.clientId} flat className="client-card">
+            <div className="client-top">
+              <div className="client-identity">
+                <strong>{r.client.fullName}</strong>
+                <div className="muted small">{r.client.email}</div>
+              </div>
+              <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
+                Build plan
+              </Link>
+            </div>
+            <div className="client-meta">
+              {r.transaction ? (
+                <Badge tone={r.transaction.status}>
+                  {r.transaction.status} · ₦{r.transaction.amount.toLocaleString()}
+                </Badge>
+              ) : (
+                <Badge tone="pending">no payment</Badge>
+              )}
+              {r.assessment?.completed ? (
+                <Badge tone="success">assessed</Badge>
+              ) : (
+                <Badge tone="pending">no assessment</Badge>
+              )}
+              {r.plan ? (
+                <Badge tone="success">plan built</Badge>
+              ) : (
+                <Badge tone="pending">no plan</Badge>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }
