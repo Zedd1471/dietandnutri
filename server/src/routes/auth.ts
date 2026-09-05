@@ -6,7 +6,7 @@ import { signToken } from '../lib/jwt.js'
 import { env, hasMongo } from '../config/env.js'
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  username: z.string().min(1),
   password: z.string().min(1),
 })
 
@@ -19,11 +19,12 @@ authRouter.post('/login', async (req, res, next) => {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
     }
-    const { email, password } = parsed.data
+    const { username, password } = parsed.data
+    const usernameLower = username.toLowerCase().trim()
 
     // Seeded fallback so the demo keeps working without a database.
     if (!hasMongo) {
-      if (email === env.clinicianEmail && password === env.clinicianPassword) {
+      if (usernameLower === env.clinicianUsername && password === env.clinicianPassword) {
         res.json({
           token: signToken({
             sub: 'seeded-clinician',
@@ -37,7 +38,7 @@ authRouter.post('/login', async (req, res, next) => {
       return
     }
 
-    const clinician = await ClinicianModel.findOne({ email: email.toLowerCase() })
+    const clinician = await ClinicianModel.findOne({ username: usernameLower })
     if (!clinician || !(await bcrypt.compare(password, clinician.passwordHash))) {
       res.status(401).json({ error: 'Invalid credentials' })
       return
@@ -69,7 +70,7 @@ authRouter.get('/me', async (req, res, next) => {
       res.status(404).json({ error: 'Clinician not found' })
       return
     }
-    res.json({ email: clinician.email, name: clinician.name, role: clinician.role })
+    res.json({ username: clinician.username, email: clinician.email, name: clinician.name, role: clinician.role })
   } catch (err) {
     next(err)
   }

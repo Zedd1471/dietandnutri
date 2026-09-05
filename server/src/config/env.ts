@@ -11,6 +11,7 @@ export const env = {
   jwtSecret: required('JWT_SECRET', 'change-me-in-production'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   clinicianEmail: process.env.CLINICIAN_EMAIL ?? 'clinician@dietnutriplus.com',
+  clinicianUsername: (process.env.CLINICIAN_USERNAME ?? 'admin').toLowerCase(),
   clinicianPassword: process.env.CLINICIAN_PASSWORD ?? 'dietplus-admin',
   paystackSecret: process.env.PAYSTACK_SECRET ?? '',
   paystackCallbackUrl:

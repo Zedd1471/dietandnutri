@@ -8,7 +8,7 @@ export function AdminLogin() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/admin/clients'
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -16,7 +16,7 @@ export function AdminLogin() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSubmitting(true)
-    const ok = await loginAsAdmin(email, password)
+    const ok = await loginAsAdmin(username, password)
     setSubmitting(false)
     if (ok) {
       navigate(from, { replace: true })
@@ -27,14 +27,14 @@ export function AdminLogin() {
 
   return (
     <main className="container page" style={{ maxWidth: 440 }}>
-      <Card title="Clinician Sign In" subtitle="OAuth SSO is the production path. This sandbox accepts the seeded clinician account.">
+      <Card title="Clinician Sign In" subtitle="Sign in with your clinician username and password.">
         <form onSubmit={handleSubmit} noValidate>
-          <Field label="Email">
+          <Field label="Username">
             <Input
-              type="email"
+              type="text"
               autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
             />
           </Field>
           <Field label="Password">
@@ -50,9 +50,6 @@ export function AdminLogin() {
             {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
-        <div className="alert alert-info" style={{ marginTop: 16 }}>
-          Sandbox credentials — clinician@dietnutriplus.com / dietplus-admin
-        </div>
       </Card>
     </main>
   )
