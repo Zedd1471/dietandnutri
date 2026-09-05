@@ -17,7 +17,9 @@ export const env = {
   paystackCallbackUrl:
     process.env.PAYSTACK_CALLBACK_URL ?? 'http://localhost:5173/payment/callback',
   smtpUser: process.env.SMTP_USER ?? '',
-  smtpAppPassword: process.env.SMTP_APP_PASSWORD ?? '',
+  // Gmail displays App Passwords with spaces (xxxx xxxx xxxx xxxx) —
+  // strip all whitespace so both formats work.
+  smtpAppPassword: (process.env.SMTP_APP_PASSWORD ?? '').replace(/\s+/g, ''),
   notifyTo: process.env.NOTIFY_TO ?? '',
   aws: {
     region: process.env.AWS_REGION ?? '',
