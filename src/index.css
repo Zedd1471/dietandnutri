@@ -66,7 +66,7 @@ body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: url('./assets/Background.jpeg');
+  background-image: var(--bg-light, url('./assets/bg-light-1.jpeg'));
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -2036,7 +2036,7 @@ a:hover {
 }
 
 [data-theme='dark'] body::before {
-  background-image: url('./assets/dark.jpeg');
+  background-image: var(--bg-dark, url('./assets/bg-dark-1.jpeg'));
   opacity: 0.4;
 }
 
