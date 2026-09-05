@@ -5,7 +5,7 @@ import { HeroVisual } from '../components/HeroVisual'
 const SERVICES = [
   {
     title: 'Personalised Plans',
-    body: 'Every plan is built from your measured anthropometrics and medical profile — never generic templates.',
+    body: 'Every plan is built from your measured anthropometrics and medical profile, never generic templates.',
   },
   {
     title: 'Evidence-Based',
