@@ -52,11 +52,11 @@ export function Contact() {
     <main className="container page contact-page">
       <Reveal>
         <div className="contact-header">
-          <h1>Let&apos;s talk</h1>
+          <h1>Get in touch</h1>
           <p className="contact-sub">
-            Questions about your nutrition goals? Ready to start?
+            Questions about your nutrition goals, or ready to start?
             <br />
-            Reach out — we respond within 24 hours.
+            Reach out and we will respond within 24 hours.
           </p>
         </div>
       </Reveal>
