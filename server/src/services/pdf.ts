@@ -94,7 +94,6 @@ function drawWatermark(doc: PDFKit.PDFDocument) {
 function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc.rect(0, 0, PAGE_WIDTH, 100).fill(COLORS.band)
 
-  // DN Logo on the band
   try {
     const logoBuffer = Buffer.from(LOGO_BASE64, 'base64')
     doc.image(logoBuffer, MARGIN, 16, { width: 68, height: 68 })
@@ -102,34 +101,44 @@ function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
     // Fallback if logo fails to load
   }
 
-  // Client name on the band (right of logo)
+  // Client name — clamped to one line so a long name can never wrap into
+  // the email/subtitle lines beneath it.
   doc
     .fillColor('#0a3d2e')
     .font('Helvetica-Bold')
     .fontSize(18)
-    .text(input.client.fullName, MARGIN + 80, 20, { width: CONTENT - 80 })
+    .text(input.client.fullName, MARGIN + 80, 20, {
+      width: CONTENT - 80,
+      height: 20,
+      lineBreak: false,
+      ellipsis: true,
+    })
 
-  // Email right under the name
   doc
     .fillColor('#2d6a4f')
     .font('Helvetica')
     .fontSize(9)
-    .text(input.client.email, MARGIN + 80, 40, { width: CONTENT - 80 })
+    .text(input.client.email, MARGIN + 80, 40, {
+      width: CONTENT - 80,
+      height: 12,
+      lineBreak: false,
+      ellipsis: true,
+    })
 
-  // Subtitle
   doc
     .fillColor('#1a8a5c')
     .font('Helvetica')
     .fontSize(10)
     .text('Personalised 7-Day Meal Plan', MARGIN + 80, 55, { width: CONTENT - 80 })
 
-  // Date
   doc
     .fillColor('#40916c')
     .fontSize(8)
     .text(`Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN + 80, 72, {
       width: CONTENT - 80,
     })
+
+  doc.x = MARGIN
   doc.y = 120
 }
 
@@ -182,15 +191,27 @@ export function derivePlanPurpose(medicalConditions: string[]): string {
   return [...new Set(purposes)].join(', ')
 }
 
+/**
+ * Clinical summary table.
+ *
+ * Row heights are measured from the actual value text (via
+ * doc.heightOfString) instead of a fixed 20px, and each cell's border is
+ * drawn immediately after that cell — not reconstructed afterwards from
+ * doc.y. This avoids the previous bug where the outer border/divider lines
+ * were computed from `doc.y - rows.length * 20`, which drifted out of sync
+ * with the table because `doc.y` was being overwritten by each `.text()`
+ * call inside the loop.
+ */
 function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc.moveDown(0.4)
   doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(10)
-  doc.text('Clinical summary')
+  doc.text('Clinical summary', MARGIN, doc.y)
   doc.moveDown(0.2)
 
-  // Clinical summary as a table
-  const colWidths = [CONTENT * 0.35, CONTENT * 0.65]
-  let y = doc.y
+  const colWidths: [number, number] = [CONTENT * 0.35, CONTENT * 0.65]
+  const padX = 6
+  const padY = 6
+  const minRowHeight = 20
 
   const rows: { label: string; value: string }[] = [
     { label: 'Body Mass Index', value: `${input.client.calculated_bmi}` },
@@ -210,73 +231,86 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (input.assessment.preferredProteins.length) {
     rows.push({ label: 'Preferred proteins', value: input.assessment.preferredProteins.join(', ') })
   }
-
   if (input.planPurpose) {
     rows.push({ label: 'Plan purpose', value: input.planPurpose })
   }
 
+  if (doc.y > PAGE_HEIGHT - 160) {
+    doc.addPage()
+    drawPageBackground(doc)
+    drawWatermark(doc)
+  }
+
+  let y = doc.y
+
   for (const row of rows) {
-    // Label column
-    doc.rect(MARGIN, y, colWidths[0], 20).fill(COLORS.cell)
+    doc.font('Helvetica').fontSize(8)
+    const valueHeight = doc.heightOfString(row.value, { width: colWidths[1] - padX * 2 })
+    const rowHeight = Math.max(minRowHeight, valueHeight + padY * 2)
+
+    if (y + rowHeight > PAGE_HEIGHT - MARGIN) {
+      doc.addPage()
+      drawPageBackground(doc)
+      drawWatermark(doc)
+      y = MARGIN
+    }
+
+    // Label cell
+    doc.rect(MARGIN, y, colWidths[0], rowHeight).fill(COLORS.cell)
     doc
       .fillColor(COLORS.ink)
       .font('Helvetica-Bold')
       .fontSize(8)
-      .text(row.label, MARGIN + 6, y + 6, { width: colWidths[0] - 12 })
+      .text(row.label, MARGIN + padX, y + padY, { width: colWidths[0] - padX * 2 })
 
-    // Value column
-    doc.rect(MARGIN + colWidths[0], y, colWidths[1], 20).fill('#ffffff')
+    // Value cell
+    doc.rect(MARGIN + colWidths[0], y, colWidths[1], rowHeight).fill('#ffffff')
     doc
       .fillColor(COLORS.ink)
       .font('Helvetica')
       .fontSize(8)
-      .text(row.value, MARGIN + colWidths[0] + 6, y + 6, { width: colWidths[1] - 12 })
+      .text(row.value, MARGIN + colWidths[0] + padX, y + padY, { width: colWidths[1] - padX * 2 })
 
-    y += 20
-  }
-
-  // Draw table borders
-  doc
-    .moveTo(MARGIN, doc.y - rows.length * 20)
-    .lineTo(MARGIN + CONTENT, doc.y - rows.length * 20)
-    .lineTo(MARGIN + CONTENT, doc.y)
-    .lineTo(MARGIN, doc.y)
-    .lineTo(MARGIN, doc.y - rows.length * 20)
-    .strokeColor(COLORS.line)
-    .lineWidth(0.5)
-    .stroke()
-
-  // Vertical line between columns
-  doc
-    .moveTo(MARGIN + colWidths[0], doc.y - rows.length * 20)
-    .lineTo(MARGIN + colWidths[0], doc.y)
-    .stroke()
-
-  // Horizontal lines between rows
-  for (let i = 1; i < rows.length; i++) {
+    // Borders drawn against this row's own known height — no dependence
+    // on doc.y after the fact.
+    doc.rect(MARGIN, y, colWidths[0], rowHeight).strokeColor(COLORS.line).lineWidth(0.5).stroke()
     doc
-      .moveTo(MARGIN, doc.y - (rows.length - i) * 20)
-      .lineTo(MARGIN + CONTENT, doc.y - (rows.length - i) * 20)
+      .rect(MARGIN + colWidths[0], y, colWidths[1], rowHeight)
+      .strokeColor(COLORS.line)
+      .lineWidth(0.5)
       .stroke()
+
+    y += rowHeight
   }
+
+  doc.x = MARGIN
+  doc.y = y
 
   if (input.calories && input.calories.bmr && input.calories.tdee) {
     doc.moveDown(0.6)
     doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(10)
-    doc.text('Calorie estimate')
+    doc.text('Calorie estimate', MARGIN, doc.y)
     doc.moveDown(0.2)
     doc.fillColor(COLORS.ink).font('Helvetica').fontSize(9)
-    doc.text(`BMR: ${input.calories.bmr} kcal/day  ·  TDEE (est.): ${input.calories.tdee} kcal/day`)
+    doc.text(`BMR: ${input.calories.bmr} kcal/day  ·  TDEE (est.): ${input.calories.tdee} kcal/day`, MARGIN, doc.y)
     if (input.calories.recommendation) {
-      doc.text(`Recommendation: ${input.calories.recommendation}`)
+      doc.text(`Recommendation: ${input.calories.recommendation}`, MARGIN, doc.y)
     }
   }
 
   doc.moveDown(1.2)
 }
 
+/**
+ * 7-day × meal-type matrix.
+ *
+ * Each row's height is now the max of `minRowHeight` and the tallest cell
+ * in that row (measured per-day via heightOfString), so a long meal
+ * description no longer bleeds into the row below. Mid-table pagination
+ * is guarded row-by-row, and the day header repeats on a new page.
+ */
 function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
-  if (doc.y > PAGE_HEIGHT - 280) {
+  if (doc.y > PAGE_HEIGHT - 200) {
     doc.addPage()
     drawPageBackground(doc)
     drawWatermark(doc)
@@ -284,29 +318,50 @@ function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
 
   const headWidth = 64
   const tableWidth = CONTENT - headWidth
-  const colWidths = DAY_KEYS.map(() => tableWidth / DAY_KEYS.length)
-  const rowHeight = 50
+  const colWidth = tableWidth / DAY_KEYS.length
+  const minRowHeight = 50
+  const pad = 4
 
   let y = doc.y
 
-  // Header row (day labels)
-  doc.rect(MARGIN + headWidth, y, tableWidth, 20).fill(COLORS.cell)
-  DAY_KEYS.forEach((day, i) => {
-    doc
-      .fillColor(COLORS.primary)
-      .font('Helvetica-Bold')
-      .fontSize(8)
-      .text(DAY_LABELS[i], MARGIN + headWidth + i * colWidths[i] + 2, y + 6, {
-        width: colWidths[i] - 4,
-        align: 'center',
-      })
-  })
-  y += 20
+  const drawDayHeader = (headerY: number) => {
+    doc.rect(MARGIN + headWidth, headerY, tableWidth, 20).fill(COLORS.cell)
+    DAY_KEYS.forEach((_day, i) => {
+      doc
+        .fillColor(COLORS.primary)
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .text(DAY_LABELS[i], MARGIN + headWidth + i * colWidth + 2, headerY + 6, {
+          width: colWidth - 4,
+          align: 'center',
+        })
+    })
+    return headerY + 20
+  }
+
+  y = drawDayHeader(y)
 
   const schedule = input.schedule ?? {}
 
   for (let m = 0; m < MEAL_TYPES.length; m++) {
+    const meal = MEAL_TYPES[m]
     const mealLabel = MEAL_LABELS[m]
+
+    doc.font('Helvetica').fontSize(7.5)
+    let rowHeight = minRowHeight
+    for (const day of DAY_KEYS) {
+      const text = schedule[day]?.[meal] ?? ''
+      if (!text) continue
+      const h = doc.heightOfString(text, { width: colWidth - pad * 2 }) + pad * 2
+      rowHeight = Math.max(rowHeight, h)
+    }
+
+    if (y + rowHeight > PAGE_HEIGHT - MARGIN) {
+      doc.addPage()
+      drawPageBackground(doc)
+      drawWatermark(doc)
+      y = drawDayHeader(MARGIN)
+    }
 
     // Meal label cell
     doc.rect(MARGIN, y, headWidth, rowHeight).fill(COLORS.primary)
@@ -323,30 +378,24 @@ function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
     // Day cells
     for (let d = 0; d < DAY_KEYS.length; d++) {
       const day = DAY_KEYS[d]
-      const meal = MEAL_TYPES[m]
-      const cellX = MARGIN + headWidth + d * colWidths[d]
+      const cellX = MARGIN + headWidth + d * colWidth
       const text = schedule[day]?.[meal] ?? ''
 
-      // Cell background
-      doc.rect(cellX, y, colWidths[d], rowHeight).fill('#ffffff')
-      // Cell border
-      doc.rect(cellX, y, colWidths[d], rowHeight).strokeColor(COLORS.line).lineWidth(0.5).stroke()
+      doc.rect(cellX, y, colWidth, rowHeight).fill('#ffffff')
+      doc.rect(cellX, y, colWidth, rowHeight).strokeColor(COLORS.line).lineWidth(0.5).stroke()
 
       if (text) {
         doc
           .fillColor(COLORS.ink)
           .font('Helvetica')
           .fontSize(7.5)
-          .text(text, cellX + 4, y + 8, {
-            width: colWidths[d] - 8,
-            height: rowHeight - 16,
-            lineBreak: true,
-          })
+          .text(text, cellX + pad, y + pad, { width: colWidth - pad * 2 })
       }
     }
     y += rowHeight
   }
 
+  doc.x = MARGIN
   doc.y = y + 16
 }
 
@@ -388,6 +437,11 @@ function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
   const list = [...new Set([...input.constraints, ...input.directives])]
   doc.font('Helvetica').fontSize(9)
   for (const item of list) {
+    if (doc.y > PAGE_HEIGHT - MARGIN - 20) {
+      doc.addPage()
+      drawPageBackground(doc)
+      drawWatermark(doc)
+    }
     doc.fillColor(COLORS.ink).text(`•  ${item}`, MARGIN, doc.y, { width: CONTENT - 8 })
     doc.moveDown(0.2)
   }
