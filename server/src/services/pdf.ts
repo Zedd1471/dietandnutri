@@ -28,7 +28,7 @@ const COLORS = {
   muted: '#56705f',
   primary: '#1a8a5c',
   accent: '#0d9488',
-  band: '#0a3d2e',
+  band: '#d4edda',
   cell: '#d4edda',
   line: '#b8dcc5',
   paper: '#f5faf7',
@@ -100,28 +100,28 @@ function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
 
   // Client name on the band (right of logo)
   doc
-    .fillColor('#ffffff')
+    .fillColor('#0a3d2e')
     .font('Helvetica-Bold')
     .fontSize(18)
     .text(input.client.fullName, MARGIN + 80, 20, { width: CONTENT - 80 })
 
   // Email right under the name
   doc
-    .fillColor('#c5edd8')
+    .fillColor('#2d6a4f')
     .font('Helvetica')
     .fontSize(9)
     .text(input.client.email, MARGIN + 80, 40, { width: CONTENT - 80 })
 
   // Subtitle
   doc
-    .fillColor('#a7f3d0')
+    .fillColor('#1a8a5c')
     .font('Helvetica')
     .fontSize(10)
     .text('Personalised 7-Day Meal Plan', MARGIN + 80, 55, { width: CONTENT - 80 })
 
   // Date
   doc
-    .fillColor('#8fe3c0')
+    .fillColor('#40916c')
     .fontSize(8)
     .text(`Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN + 80, 72, {
       width: CONTENT - 80,
