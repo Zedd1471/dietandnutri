@@ -268,7 +268,7 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
     }
   }
 
-  doc.moveDown(0.6)
+  doc.moveDown(1.2)
 }
 
 function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
