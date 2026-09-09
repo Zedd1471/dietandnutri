@@ -1,5 +1,11 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import PDFDocument from 'pdfkit'
 import { env, hasAws } from '../config/env.js'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const LOGO_PATH = path.resolve(__dirname, '../../../src/assets/DN logo.png')
 
 export interface PdfInput {
   planId: string
@@ -14,6 +20,7 @@ export interface PdfInput {
   directives: string[]
   features?: Record<string, unknown>
   calories?: { bmr?: number; tdee?: number; recommendation?: string }
+  planPurpose?: string
 }
 
 const COLORS = {
@@ -55,6 +62,7 @@ export function buildPdf(input: PdfInput): Promise<Buffer> {
     doc.on('error', reject)
 
     drawHeader(doc, input)
+    drawWatermark(doc)
     drawClient(doc, input)
     drawMatrix(doc, input)
     drawFeatures(doc, input)
@@ -63,25 +71,96 @@ export function buildPdf(input: PdfInput): Promise<Buffer> {
   })
 }
 
-function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
+function drawHeader(doc: PDFKit.PDFDocument, _input: PdfInput) {
   doc.rect(0, 0, PAGE_WIDTH, 100).fill(COLORS.band)
+
+  // DN Logo
+  try {
+    doc.image(LOGO_PATH, MARGIN, 16, { width: 68, height: 68 })
+  } catch {
+    // Fallback if logo file not found
+  }
+
+  // Title text (right of logo)
   doc
     .fillColor('#ffffff')
     .font('Helvetica-Bold')
     .fontSize(20)
-    .text('Diet & NutriPlus', MARGIN, 24, { width: CONTENT })
+    .text('Diet & NutriPlus', MARGIN + 80, 24, { width: CONTENT - 80 })
   doc
     .fillColor('#a7f3d0')
     .font('Helvetica')
     .fontSize(10)
-    .text('Personalised 7-Day Meal Plan', MARGIN, 50, { width: CONTENT })
+    .text('Personalised 7-Day Meal Plan', MARGIN + 80, 50, { width: CONTENT - 80 })
+
+  // Date only (no Plan ID or italic statement)
   doc
     .fillColor('#8fe3c0')
     .fontSize(8)
-    .text(`Plan ${input.planId.slice(0, 8)}  ·  Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN, 68, {
-      width: CONTENT,
+    .text(`Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN + 80, 68, {
+      width: CONTENT - 80,
     })
   doc.y = 120
+}
+
+export function derivePlanPurpose(medicalConditions: string[]): string {
+  if (!medicalConditions.length) return 'General wellness and healthy eating'
+
+  const purposes: string[] = []
+
+  for (const condition of medicalConditions) {
+    switch (condition) {
+      case 'Weight loss':
+        purposes.push('Weight management')
+        break
+      case 'Weight gain':
+        purposes.push('Healthy weight gain')
+        break
+      case 'Prediabetes':
+      case 'Type 2 Diabetes':
+        purposes.push('Blood sugar management')
+        break
+      case 'High Cholesterol':
+        purposes.push('Cholesterol management')
+        break
+      case 'Hypertension':
+        purposes.push('Blood pressure management')
+        break
+      case 'PCOS':
+        purposes.push('Hormonal balance support')
+        break
+      case 'Gout':
+        purposes.push('Uric acid reduction')
+        break
+      case 'GERD':
+        purposes.push('Digestive comfort')
+        break
+      case 'Chronic Kidney Disease':
+        purposes.push('Kidney-friendly nutrition')
+        break
+      case 'Anemia':
+        purposes.push('Iron-rich nutrition')
+        break
+      case 'Hypothyroidism':
+        purposes.push('Thyroid support')
+        break
+      default:
+        purposes.push('Therapeutic dietary intervention')
+    }
+  }
+
+  return [...new Set(purposes)].join(', ')
+}
+
+function drawWatermark(doc: PDFKit.PDFDocument) {
+  try {
+    doc.save()
+    doc.opacity(0.06)
+    doc.image(LOGO_PATH, PAGE_WIDTH / 2 - 120, PAGE_HEIGHT / 2 - 120, { width: 240, height: 240 })
+    doc.restore()
+  } catch {
+    // Fallback if logo file not found
+  }
 }
 
 function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
@@ -100,24 +179,81 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(10)
   doc.text('Clinical summary')
   doc.moveDown(0.2)
-  doc.fillColor(COLORS.ink).font('Helvetica').fontSize(9)
-  doc.text(`Body Mass Index: ${input.client.calculated_bmi}  ·  Age: ${input.client.calculated_age} years`)
-  doc.text(
-    `Medical conditions: ${
-      input.assessment.medicalConditions.length
+
+  // Clinical summary as a table
+  const colWidths = [CONTENT * 0.35, CONTENT * 0.65]
+  let y = doc.y
+
+  const rows: { label: string; value: string }[] = [
+    { label: 'Body Mass Index', value: `${input.client.calculated_bmi}` },
+    { label: 'Age', value: `${input.client.calculated_age} years` },
+    {
+      label: 'Medical conditions',
+      value: input.assessment.medicalConditions.length
         ? input.assessment.medicalConditions.join(', ')
-        : 'None'
-    }`,
-  )
-  doc.text(
-    `Allergies: ${input.assessment.allergies.length ? input.assessment.allergies.join(', ') : 'None'}`,
-  )
+        : 'None',
+    },
+    {
+      label: 'Allergies',
+      value: input.assessment.allergies.length ? input.assessment.allergies.join(', ') : 'None',
+    },
+  ]
+
   if (input.assessment.preferredProteins.length) {
-    doc.text(`Preferred proteins: ${input.assessment.preferredProteins.join(', ')}`)
+    rows.push({ label: 'Preferred proteins', value: input.assessment.preferredProteins.join(', ') })
+  }
+
+  if (input.planPurpose) {
+    rows.push({ label: 'Plan purpose', value: input.planPurpose })
+  }
+
+  for (const row of rows) {
+    // Label column
+    doc.rect(MARGIN, y, colWidths[0], 20).fill(COLORS.cell)
+    doc
+      .fillColor(COLORS.ink)
+      .font('Helvetica-Bold')
+      .fontSize(8)
+      .text(row.label, MARGIN + 6, y + 6, { width: colWidths[0] - 12 })
+
+    // Value column
+    doc.rect(MARGIN + colWidths[0], y, colWidths[1], 20).fill('#ffffff')
+    doc
+      .fillColor(COLORS.ink)
+      .font('Helvetica')
+      .fontSize(8)
+      .text(row.value, MARGIN + colWidths[0] + 6, y + 6, { width: colWidths[1] - 12 })
+
+    y += 20
+  }
+
+  // Draw table borders
+  doc
+    .moveTo(MARGIN, doc.y - rows.length * 20)
+    .lineTo(MARGIN + CONTENT, doc.y - rows.length * 20)
+    .lineTo(MARGIN + CONTENT, doc.y)
+    .lineTo(MARGIN, doc.y)
+    .lineTo(MARGIN, doc.y - rows.length * 20)
+    .strokeColor(COLORS.line)
+    .lineWidth(0.5)
+    .stroke()
+
+  // Vertical line between columns
+  doc
+    .moveTo(MARGIN + colWidths[0], doc.y - rows.length * 20)
+    .lineTo(MARGIN + colWidths[0], doc.y)
+    .stroke()
+
+  // Horizontal lines between rows
+  for (let i = 1; i < rows.length; i++) {
+    doc
+      .moveTo(MARGIN, doc.y - (rows.length - i) * 20)
+      .lineTo(MARGIN + CONTENT, doc.y - (rows.length - i) * 20)
+      .stroke()
   }
 
   if (input.calories && input.calories.bmr && input.calories.tdee) {
-    doc.moveDown(0.4)
+    doc.moveDown(0.6)
     doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(10)
     doc.text('Calorie estimate')
     doc.moveDown(0.2)
@@ -134,6 +270,7 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
 function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 280) {
     doc.addPage()
+    drawWatermark(doc)
   }
 
   const headWidth = 64
@@ -219,6 +356,7 @@ function drawFeatures(doc: PDFKit.PDFDocument, input: PdfInput) {
 
     if (doc.y > PAGE_HEIGHT - 120) {
       doc.addPage()
+      drawWatermark(doc)
     }
 
     doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(11)
@@ -233,6 +371,7 @@ function drawFeatures(doc: PDFKit.PDFDocument, input: PdfInput) {
 function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 160) {
     doc.addPage()
+    drawWatermark(doc)
   }
 
   doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(11)

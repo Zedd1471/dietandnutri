@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { ClientModel } from '../models/Client.js'
 import { AssessmentModel } from '../models/Assessment.js'
 import { PlanModel } from '../models/Plan.js'
-import { buildPdf, storePdf, type PdfInput } from '../services/pdf.js'
+import { buildPdf, storePdf, derivePlanPurpose, type PdfInput } from '../services/pdf.js'
 import { requireAuth } from '../middleware/auth.js'
 import { env, hasMongo } from '../config/env.js'
 import { DAY_KEYS, MEAL_TYPES, STATIC_CLINICAL_DIRECTIVES } from '../lib/constants.js'
@@ -87,6 +87,7 @@ pdfRouter.post('/generate-pdf', requireAuth, async (req, res, next) => {
       directives: parsed.data.directives ?? [...STATIC_CLINICAL_DIRECTIVES],
       features: features as Record<string, unknown> | undefined,
       calories: calories as { bmr?: number; tdee?: number; recommendation?: string } | undefined,
+      planPurpose: derivePlanPurpose(assessment.medicalConditions ?? []),
     }
 
     // Production path: proxy to the deployed Lambda if configured.
