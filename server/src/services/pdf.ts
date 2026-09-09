@@ -31,6 +31,7 @@ const COLORS = {
   band: '#0a3d2e',
   cell: '#e5f2ea',
   line: '#cfe3d7',
+  paper: '#f0f9f4',
 }
 
 const DAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -61,8 +62,9 @@ export function buildPdf(input: PdfInput): Promise<Buffer> {
     doc.on('end', () => resolve(Buffer.concat(chunks)))
     doc.on('error', reject)
 
-    drawHeader(doc, input)
+    drawPageBackground(doc)
     drawWatermark(doc)
+    drawHeader(doc, input)
     drawClient(doc, input)
     drawMatrix(doc, input)
     drawFeatures(doc, input)
@@ -71,29 +73,46 @@ export function buildPdf(input: PdfInput): Promise<Buffer> {
   })
 }
 
-function drawHeader(doc: PDFKit.PDFDocument, _input: PdfInput) {
+function drawPageBackground(doc: PDFKit.PDFDocument) {
+  doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT).fill(COLORS.paper)
+}
+
+function drawWatermark(doc: PDFKit.PDFDocument) {
+  try {
+    doc.save()
+    doc.opacity(0.08)
+    doc.image(LOGO_PATH, PAGE_WIDTH / 2 - 100, PAGE_HEIGHT / 2 - 100, { width: 200, height: 200 })
+    doc.restore()
+  } catch {
+    // Fallback if logo file not found
+  }
+}
+
+function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc.rect(0, 0, PAGE_WIDTH, 100).fill(COLORS.band)
 
-  // DN Logo
+  // DN Logo on the band
   try {
     doc.image(LOGO_PATH, MARGIN, 16, { width: 68, height: 68 })
   } catch {
     // Fallback if logo file not found
   }
 
-  // Title text (right of logo)
+  // Client name on the band (right of logo)
   doc
     .fillColor('#ffffff')
     .font('Helvetica-Bold')
     .fontSize(20)
-    .text('Diet & NutriPlus', MARGIN + 80, 24, { width: CONTENT - 80 })
+    .text(input.client.fullName, MARGIN + 80, 24, { width: CONTENT - 80 })
+
+  // Subtitle
   doc
     .fillColor('#a7f3d0')
     .font('Helvetica')
     .fontSize(10)
     .text('Personalised 7-Day Meal Plan', MARGIN + 80, 50, { width: CONTENT - 80 })
 
-  // Date only (no Plan ID or italic statement)
+  // Date
   doc
     .fillColor('#8fe3c0')
     .fontSize(8)
@@ -152,27 +171,11 @@ export function derivePlanPurpose(medicalConditions: string[]): string {
   return [...new Set(purposes)].join(', ')
 }
 
-function drawWatermark(doc: PDFKit.PDFDocument) {
-  try {
-    doc.save()
-    doc.opacity(0.06)
-    doc.image(LOGO_PATH, PAGE_WIDTH / 2 - 120, PAGE_HEIGHT / 2 - 120, { width: 240, height: 240 })
-    doc.restore()
-  } catch {
-    // Fallback if logo file not found
-  }
-}
-
 function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc
     .fillColor(COLORS.ink)
-    .font('Helvetica-Bold')
-    .fontSize(14)
-    .text(input.client.fullName)
-  doc
-    .fillColor(COLORS.muted)
     .font('Helvetica')
-    .fontSize(9)
+    .fontSize(10)
     .text(input.client.email, { width: CONTENT })
 
   doc.moveDown(0.4)
@@ -270,6 +273,7 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
 function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 280) {
     doc.addPage()
+    drawPageBackground(doc)
     drawWatermark(doc)
   }
 
@@ -278,13 +282,9 @@ function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
   const colWidths = DAY_KEYS.map(() => tableWidth / DAY_KEYS.length)
   const rowHeight = 50
 
-  doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(11)
-  doc.text('Meal matrix', MARGIN, doc.y)
-  doc.moveDown(0.3)
-
   let y = doc.y
 
-  // Header row
+  // Header row (day labels)
   doc.rect(MARGIN + headWidth, y, tableWidth, 20).fill(COLORS.cell)
   DAY_KEYS.forEach((day, i) => {
     doc
@@ -356,6 +356,7 @@ function drawFeatures(doc: PDFKit.PDFDocument, input: PdfInput) {
 
     if (doc.y > PAGE_HEIGHT - 120) {
       doc.addPage()
+      drawPageBackground(doc)
       drawWatermark(doc)
     }
 
@@ -371,6 +372,7 @@ function drawFeatures(doc: PDFKit.PDFDocument, input: PdfInput) {
 function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 160) {
     doc.addPage()
+    drawPageBackground(doc)
     drawWatermark(doc)
   }
 
@@ -384,16 +386,6 @@ function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
     doc.fillColor(COLORS.ink).text(`•  ${item}`, MARGIN, doc.y, { width: CONTENT - 8 })
     doc.moveDown(0.2)
   }
-
-  doc.moveDown(1)
-  doc
-    .font('Helvetica-Oblique')
-    .fontSize(8)
-    .fillColor(COLORS.muted)
-    .text(
-      'This plan is generated from your clinical assessment and reviewed by a licensed dietitian. Always consult your physician regarding medication, supplements, and medical conditions.',
-      { width: CONTENT },
-    )
 }
 
 async function uploadToS3(key: string, body: Buffer): Promise<string> {
