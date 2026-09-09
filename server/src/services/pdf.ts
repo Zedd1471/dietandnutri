@@ -59,18 +59,32 @@ const FEATURE_SECTIONS: { key: string; label: string; contentKey: string }[] = [
 export function buildPdf(input: PdfInput): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
-    const doc = new PDFDocument({ size: 'A4', margin: MARGIN })
+    // bufferPages lets us go back and add to a page (via switchToPage)
+    // after its real content has already been drawn. PDFKit is
+    // painter's-model / append-only: whatever is drawn later sits on top
+    // of whatever came before, with no way to draw "behind" existing
+    // content. Drawing the watermark up front (as before) meant every
+    // opaque white cell fill drawn afterward painted straight over it —
+    // the watermark was still in the PDF, just fully hidden underneath
+    // the tables. Stamping it last, per page, at the end fixes that.
+    const doc = new PDFDocument({ size: 'A4', margin: MARGIN, bufferPages: true })
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
     doc.on('error', reject)
 
     drawPageBackground(doc)
-    drawWatermark(doc)
     drawHeader(doc, input)
     drawClient(doc, input)
     drawMatrix(doc, input)
     drawFeatures(doc, input)
     drawDirectives(doc, input)
+
+    const { count } = doc.bufferedPageRange()
+    for (let i = 0; i < count; i++) {
+      doc.switchToPage(i)
+      drawWatermark(doc)
+    }
+
     doc.end()
   })
 }
@@ -238,7 +252,6 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 160) {
     doc.addPage()
     drawPageBackground(doc)
-    drawWatermark(doc)
   }
 
   let y = doc.y
@@ -251,7 +264,6 @@ function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
     if (y + rowHeight > PAGE_HEIGHT - MARGIN) {
       doc.addPage()
       drawPageBackground(doc)
-      drawWatermark(doc)
       y = MARGIN
     }
 
@@ -313,7 +325,6 @@ function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 200) {
     doc.addPage()
     drawPageBackground(doc)
-    drawWatermark(doc)
   }
 
   const headWidth = 64
@@ -359,7 +370,6 @@ function drawMatrix(doc: PDFKit.PDFDocument, input: PdfInput) {
     if (y + rowHeight > PAGE_HEIGHT - MARGIN) {
       doc.addPage()
       drawPageBackground(doc)
-      drawWatermark(doc)
       y = drawDayHeader(MARGIN)
     }
 
@@ -411,7 +421,6 @@ function drawFeatures(doc: PDFKit.PDFDocument, input: PdfInput) {
     if (doc.y > PAGE_HEIGHT - 120) {
       doc.addPage()
       drawPageBackground(doc)
-      drawWatermark(doc)
     }
 
     doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(11)
@@ -427,7 +436,6 @@ function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
   if (doc.y > PAGE_HEIGHT - 160) {
     doc.addPage()
     drawPageBackground(doc)
-    drawWatermark(doc)
   }
 
   doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(11)
@@ -440,7 +448,6 @@ function drawDirectives(doc: PDFKit.PDFDocument, input: PdfInput) {
     if (doc.y > PAGE_HEIGHT - MARGIN - 20) {
       doc.addPage()
       drawPageBackground(doc)
-      drawWatermark(doc)
     }
     doc.fillColor(COLORS.ink).text(`•  ${item}`, MARGIN, doc.y, { width: CONTENT - 8 })
     doc.moveDown(0.2)
