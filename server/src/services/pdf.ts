@@ -26,12 +26,12 @@ export interface PdfInput {
 const COLORS = {
   ink: '#0d241b',
   muted: '#56705f',
-  primary: '#0e6b4c',
+  primary: '#1a8a5c',
   accent: '#0d9488',
   band: '#0a3d2e',
-  cell: '#e5f2ea',
-  line: '#cfe3d7',
-  paper: '#f0f9f4',
+  cell: '#d4edda',
+  line: '#b8dcc5',
+  paper: '#f5faf7',
 }
 
 const DAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -102,21 +102,28 @@ function drawHeader(doc: PDFKit.PDFDocument, input: PdfInput) {
   doc
     .fillColor('#ffffff')
     .font('Helvetica-Bold')
-    .fontSize(20)
-    .text(input.client.fullName, MARGIN + 80, 24, { width: CONTENT - 80 })
+    .fontSize(18)
+    .text(input.client.fullName, MARGIN + 80, 20, { width: CONTENT - 80 })
+
+  // Email right under the name
+  doc
+    .fillColor('#c5edd8')
+    .font('Helvetica')
+    .fontSize(9)
+    .text(input.client.email, MARGIN + 80, 40, { width: CONTENT - 80 })
 
   // Subtitle
   doc
     .fillColor('#a7f3d0')
     .font('Helvetica')
     .fontSize(10)
-    .text('Personalised 7-Day Meal Plan', MARGIN + 80, 50, { width: CONTENT - 80 })
+    .text('Personalised 7-Day Meal Plan', MARGIN + 80, 55, { width: CONTENT - 80 })
 
   // Date
   doc
     .fillColor('#8fe3c0')
     .fontSize(8)
-    .text(`Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN + 80, 68, {
+    .text(`Issued ${new Date().toLocaleDateString('en-GB')}`, MARGIN + 80, 72, {
       width: CONTENT - 80,
     })
   doc.y = 120
@@ -172,12 +179,6 @@ export function derivePlanPurpose(medicalConditions: string[]): string {
 }
 
 function drawClient(doc: PDFKit.PDFDocument, input: PdfInput) {
-  doc
-    .fillColor(COLORS.ink)
-    .font('Helvetica')
-    .fontSize(10)
-    .text(input.client.email, { width: CONTENT })
-
   doc.moveDown(0.4)
   doc.fillColor(COLORS.primary).font('Helvetica-Bold').fontSize(10)
   doc.text('Clinical summary')
