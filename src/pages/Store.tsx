@@ -3,8 +3,6 @@ import { useCart } from '../lib/CartContext'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
 import shoppingBagGif from '../assets/shopping-bag.png'
 
-const FALLBACK_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
-
 interface Product {
   productId: string
   name: string
@@ -55,7 +53,7 @@ function ProductCard({ product }: { product: Product }) {
 
 export function Store() {
   const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES)
+  const [categories, setCategories] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState<string>('All')
 
@@ -69,7 +67,7 @@ export function Store() {
     fetch('/api/store/categories')
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.categories) && data.categories.length > 0) {
+        if (Array.isArray(data.categories)) {
           setCategories(data.categories)
         }
       })

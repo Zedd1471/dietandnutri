@@ -11,24 +11,8 @@ import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { hasMongo, hasPaystack } from '../config/env.js'
 import { requireAuth } from '../middleware/auth.js'
 
-const DEFAULT_CATEGORIES = ['Dried Fruits', 'Healthy Snacks', 'Trail Mixes', 'Seeds & Nuts']
-
-// Seeds the original categories on first use so existing products keep working.
-// The client can rename/remove these afterwards from the admin panel.
-async function ensureDefaultCategories(): Promise<void> {
-  const count = await CategoryModel.countDocuments()
-  if (count > 0) return
-  await CategoryModel.insertMany(
-    DEFAULT_CATEGORIES.map((name) => ({
-      categoryId: `CAT-${randomUUID().slice(0, 12)}`,
-      name,
-      active: true,
-    })),
-  )
-}
 
 async function activeCategoryNames(): Promise<string[]> {
-  await ensureDefaultCategories()
   const cats = await CategoryModel.find({ active: true }).sort({ name: 1 }).lean()
   return cats.map((c) => c.name)
 }
@@ -219,7 +203,6 @@ adminStoreRouter.get('/categories', requireAuth, async (_req, res, next) => {
       res.status(503).json({ error: 'Database not configured.' })
       return
     }
-    await ensureDefaultCategories()
     const categories = await CategoryModel.find({ active: true }).sort({ name: 1 }).lean()
     res.json({ categories })
   } catch (err) {
@@ -239,7 +222,6 @@ adminStoreRouter.post('/categories', requireAuth, async (req, res, next) => {
       res.status(400).json({ error: 'Category name is required.' })
       return
     }
-    await ensureDefaultCategories()
     const existing = await CategoryModel.findOne({ name }).collation({ locale: 'en', strength: 2 })
     if (existing) {
       if (!existing.active) {
