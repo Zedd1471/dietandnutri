@@ -57,7 +57,8 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.62;
+  font-feature-settings: "tnum" 1, "kern" 1, "liga" 1;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizelegibility;
 }
@@ -284,7 +285,7 @@ a:hover {
   border-radius: 10px;
   border: 1px solid var(--color-border);
   background: var(--color-field-bg);
-  color: #000;
+  color: var(--color-text);
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease,
     box-shadow 0.2s ease;
@@ -487,7 +488,7 @@ a:hover {
   transition: transform 0.18s ease, box-shadow 0.25s ease,
     background 0.25s ease, border-color 0.25s ease;
   text-decoration: none;
-  color: #000;
+  color: var(--color-text);
 }
 
 .btn:hover {
@@ -520,7 +521,7 @@ a:hover {
   background: var(--color-overlay);
   backdrop-filter: blur(6px);
   border-color: var(--color-border);
-  color: #000;
+  color: var(--color-text);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -531,7 +532,7 @@ a:hover {
 
 .btn-ghost {
   background: transparent;
-  color: #000;
+  color: var(--color-text);
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -550,7 +551,7 @@ a:hover {
 
 .btn-on-dark {
   background: rgba(0, 0, 0, 0.08);
-  color: #000;
+  color: var(--color-text);
   border-color: rgba(0, 0, 0, 0.22);
 }
 
@@ -774,8 +775,10 @@ a:hover {
 }
 
 .footer {
-  padding-block: 24px;
+  padding-block: 40px;
   text-align: center;
+  margin-top: 48px;
+  border-top: 1px solid var(--color-border);
 }
 
 .section-title p {
@@ -884,7 +887,7 @@ a:hover {
 .orb-1 {
   width: 500px;
   height: 500px;
-  background: transparent;
+  background: radial-gradient(circle, rgba(39, 174, 96, 0.15) 0%, transparent 70%);
   top: -160px;
   right: -100px;
 }
@@ -892,7 +895,7 @@ a:hover {
 .orb-2 {
   width: 400px;
   height: 400px;
-  background: transparent;
+  background: radial-gradient(circle, rgba(26, 77, 46, 0.12) 0%, transparent 70%);
   bottom: -140px;
   left: -80px;
   animation-delay: -7s;
@@ -901,7 +904,7 @@ a:hover {
 .orb-3 {
   width: 250px;
   height: 250px;
-  background: transparent;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.1) 0%, transparent 70%);
   top: 30%;
   left: 45%;
   animation-delay: -13s;
@@ -923,10 +926,11 @@ a:hover {
 .hero-grid-overlay {
   position: absolute;
   inset: 0;
-  background-image: transparent;
+  background-image: radial-gradient(circle, var(--color-primary) 1px, transparent 1px);
   background-size: 46px 46px;
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 30%, transparent 78%);
   mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 30%, transparent 78%);
+  opacity: 0.08;
   pointer-events: none;
 }
 
@@ -1341,19 +1345,19 @@ a:hover {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  color: #000;
+  color: var(--color-text);
   padding: 64px 48px;
   text-align: center;
 }
 
 .cta-band h2 {
-  color: #000;
+  color: var(--color-text);
 }
 
 .cta-band p {
   margin: 14px auto 30px;
   max-width: 520px;
-  color: #333;
+  color: var(--color-text-muted);
 }
 
 .cta-band::before {
@@ -1368,12 +1372,12 @@ a:hover {
 
 .about-hero {
   padding-block: 72px;
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero .lede {
   margin: 22px 0 20px;
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero .hero-actions {
@@ -1382,7 +1386,7 @@ a:hover {
 
 .about-bio {
   max-width: 560px;
-  color: #333;
+  color: var(--color-text-muted);
 }
 
 .about-section-title {
@@ -1390,28 +1394,28 @@ a:hover {
 }
 
 .about-hero-grid h2 {
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero-grid .chip {
-  color: #000;
+  color: var(--color-text);
   border-color: #ccc;
 }
 
 .about-hero-grid .card {
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero-grid .info-card {
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero-grid .career-role {
-  color: #000;
+  color: var(--color-text);
 }
 
 .about-hero-grid .career-org {
-  color: #333;
+  color: var(--color-text-muted);
 }
 
 .about-hero-grid {
@@ -1980,7 +1984,7 @@ a:hover {
 /* ---------- Admin polish ---------- */
 
 .sidebar .btn-ghost {
-  color: #000;
+  color: var(--color-text);
   margin-top: auto;
   justify-content: flex-start;
   padding: 11px 14px;
@@ -1988,7 +1992,7 @@ a:hover {
 
 .sidebar .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #000;
+  color: var(--color-text);
 }
 
 /* ---------- Dark theme ---------- */
@@ -2111,7 +2115,7 @@ a:hover {
 }
 
 [data-theme='dark'] .nav-cta {
-  color: #000 !important;
+  color: var(--color-text) !important;
 }
 
 [data-theme='dark'] a {
@@ -2515,7 +2519,7 @@ a:hover {
   place-items: center;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  color: #000;
+  color: var(--color-text);
   position: relative;
 }
 
@@ -3231,7 +3235,7 @@ a:hover {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .admin-table tr:hover td {
@@ -3984,5 +3988,17 @@ a:hover {
   .floating-actions .theme-toggle {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* --- Reduced motion preference --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
