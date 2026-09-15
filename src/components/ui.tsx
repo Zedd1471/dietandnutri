@@ -40,13 +40,15 @@ interface CardProps {
 export function Card({ children, className = '', title, subtitle, flat }: CardProps) {
   return (
     <section className={`card ${flat ? 'flat' : ''} ${className}`.trim()}>
-      {title && (
-        <div className="stack" style={{ marginBottom: 16 }}>
-          <h3>{title}</h3>
-          {subtitle && <p className="muted small">{subtitle}</p>}
-        </div>
-      )}
-      {children}
+      <div className="card-inner">
+        {title && (
+          <div className="stack" style={{ marginBottom: 16 }}>
+            <h3>{title}</h3>
+            {subtitle && <p className="muted small">{subtitle}</p>}
+          </div>
+        )}
+        {children}
+      </div>
     </section>
   )
 }
