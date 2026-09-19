@@ -1113,6 +1113,9 @@ a:hover {
 
 /* Bowl */
 .bowl {
+  --bowl-rX: 0deg;
+  --bowl-rY: 0deg;
+  --bowl-y: 0px;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1123,8 +1126,25 @@ a:hover {
   background: transparent;
   box-shadow: none;
   transform-style: preserve-3d;
-  transition: transform 0.1s ease;
-  overflow: visible;
+  transform: perspective(1000px) rotateY(var(--bowl-rY)) rotateX(var(--bowl-rX)) translateY(var(--bowl-y));
+  transition: transform 0.4s var(--ease-out), filter 0.3s ease;
+  will-change: transform;
+}
+
+/* Glare overlay on bowl */
+.bowl-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.4),
+    transparent 55%
+  );
+  opacity: var(--glare-opacity, 0);
+  transition: opacity 0.4s ease;
+  z-index: 2;
 }
 
 .bowl img {
@@ -1198,14 +1218,19 @@ a:hover {
 
 /* Leaves */
 .leaf {
+  --leaf-x: 0px;
+  --leaf-y: 0px;
+  --leaf-r: 0deg;
   position: absolute;
   width: 60px;
   height: 30px;
   background: linear-gradient(145deg, #27ae60 0%, #1e8c4c 100%);
   border-radius: 0 80% 0 80%;
   opacity: 0.85;
-  transition: transform 0.15s ease;
+  transform: translate3d(var(--leaf-x), var(--leaf-y), 0) rotate(var(--leaf-r));
+  transition: transform 0.5s var(--ease-out);
   filter: drop-shadow(0 4px 8px rgba(39, 174, 96, 0.3));
+  will-change: transform;
 }
 
 .leaf::after {
@@ -1219,34 +1244,41 @@ a:hover {
 }
 
 .leaf-1 {
+  --leaf-r: 12deg;
   top: 12%;
   right: 15%;
   width: 50px;
   height: 25px;
+  transition-delay: 0ms;
 }
 
 .leaf-2 {
+  --leaf-r: -18deg;
   top: 60%;
   left: 8%;
   width: 45px;
   height: 22px;
-  transform: rotate(-20deg);
+  transition-delay: 30ms;
 }
 
 .leaf-3 {
+  --leaf-r: 25deg;
   top: 8%;
   left: 25%;
   width: 40px;
   height: 20px;
   opacity: 0.7;
+  transition-delay: 60ms;
 }
 
 .leaf-4 {
+  --leaf-r: 8deg;
   bottom: 20%;
   right: 10%;
   width: 55px;
   height: 28px;
   opacity: 0.75;
+  transition-delay: 90ms;
 }
 
 /* Stats chips */
