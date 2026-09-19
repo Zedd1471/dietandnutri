@@ -1,17 +1,22 @@
-import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { Router } from 'express'
 import { ClinicianModel } from '../models/Clinician.js'
 import { signToken } from '../lib/jwt.js'
-import { env, hasMongo } from '../config/env.js'
+import { verifyTotp, createTotp } from '../lib/totp.js'
+import { hasMongo } from '../config/env.js'
+import { requireAuth } from '../middleware/auth.js'
 
 const loginSchema = z.object({
-  username: z.string().min(1),
-  password: z.string().min(1),
+  code: z.string().length(6, 'Code must be 6 digits').regex(/^\d+$/, 'Code must be digits'),
+})
+
+const regenerateSchema = z.object({
+  code: z.string().length(6).regex(/^\d+$/),
 })
 
 export const authRouter = Router()
 
+// POST /api/auth/login — TOTP-only login
 authRouter.post('/login', async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body)
@@ -19,30 +24,24 @@ authRouter.post('/login', async (req, res, next) => {
       res.status(400).json({ error: parsed.error.issues[0].message })
       return
     }
-    const { username, password } = parsed.data
-    const usernameLower = username.toLowerCase().trim()
 
-    // Seeded fallback so the demo keeps working without a database.
     if (!hasMongo) {
-      if (usernameLower === env.clinicianUsername && password === env.clinicianPassword) {
-        res.json({
-          token: signToken({
-            sub: 'seeded-clinician',
-            email: env.clinicianEmail,
-            name: 'Seeded Clinician',
-          }),
-        })
-        return
-      }
-      res.status(401).json({ error: 'Invalid credentials' })
+      res.status(401).json({ error: 'TOTP login requires a database connection.' })
       return
     }
 
-    const clinician = await ClinicianModel.findOne({ username: usernameLower })
-    if (!clinician || !(await bcrypt.compare(password, clinician.passwordHash))) {
-      res.status(401).json({ error: 'Invalid credentials' })
+    const clinician = await ClinicianModel.findOne()
+    if (!clinician || !clinician.totpSecret) {
+      res.status(401).json({ error: 'Authenticator not configured. Run the seed script first.' })
       return
     }
+
+    const valid = verifyTotp(clinician.totpSecret, parsed.data.code)
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid or expired code. Check your authenticator app.' })
+      return
+    }
+
     res.json({
       token: signToken({
         sub: clinician._id.toString(),
@@ -55,10 +54,86 @@ authRouter.post('/login', async (req, res, next) => {
   }
 })
 
+// POST /api/auth/2fa/regenerate — generate new TOTP secret (requires current code)
+authRouter.post('/2fa/regenerate', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = regenerateSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid code format' })
+      return
+    }
+
+    const clinician = await ClinicianModel.findById(req.clinician!.sub)
+    if (!clinician || !clinician.totpSecret) {
+      res.status(404).json({ error: 'Clinician not found or TOTP not set up' })
+      return
+    }
+
+    const valid = verifyTotp(clinician.totpSecret, parsed.data.code)
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid code' })
+      return
+    }
+
+    const { secret, uri } = createTotp(clinician.email)
+    clinician.totpSecret = secret
+    await clinician.save()
+
+    res.json({ uri, secret })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /api/auth/2fa/disable — disable TOTP (requires current code)
+authRouter.post('/2fa/disable', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = regenerateSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid code format' })
+      return
+    }
+
+    const clinician = await ClinicianModel.findById(req.clinician!.sub)
+    if (!clinician || !clinician.totpSecret) {
+      res.status(404).json({ error: 'Clinician not found or TOTP not set up' })
+      return
+    }
+
+    const valid = verifyTotp(clinician.totpSecret, parsed.data.code)
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid code' })
+      return
+    }
+
+    clinician.totpSecret = null
+    await clinician.save()
+
+    res.json({ ok: true })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /api/auth/2fa/status — check if TOTP is configured
+authRouter.get('/2fa/status', requireAuth, async (req, res, next) => {
+  try {
+    const clinician = await ClinicianModel.findById(req.clinician!.sub)
+    if (!clinician) {
+      res.status(404).json({ error: 'Clinician not found' })
+      return
+    }
+    res.json({ enabled: Boolean(clinician.totpSecret) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /api/auth/me — current clinician info
 authRouter.get('/me', async (req, res, next) => {
   try {
     if (!hasMongo) {
-      res.json({ email: env.clinicianEmail, name: 'Seeded Clinician', role: 'dietitian' })
+      res.json({ email: 'clinician@dietnutriplus.com', name: 'Seeded Clinician', role: 'dietitian' })
       return
     }
     const auth = req.headers.authorization ?? ''
@@ -70,7 +145,7 @@ authRouter.get('/me', async (req, res, next) => {
       res.status(404).json({ error: 'Clinician not found' })
       return
     }
-    res.json({ username: clinician.username, email: clinician.email, name: clinician.name, role: clinician.role })
+    res.json({ email: clinician.email, name: clinician.name, role: clinician.role })
   } catch (err) {
     next(err)
   }

@@ -6,6 +6,7 @@ const clinicianSchema = new Schema(
     username: { type: String, required: true, unique: true, lowercase: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
+    totpSecret: { type: String, default: null },
     role: { type: String, default: 'dietitian' },
   },
   { timestamps: true },

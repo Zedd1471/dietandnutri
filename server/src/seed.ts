@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs'
+import QRCode from 'qrcode'
 import { ClinicianModel } from './models/Clinician.js'
 import { connectDb } from './db/connect.js'
 import { env } from './config/env.js'
+import { createTotp } from './lib/totp.js'
 
 async function seed() {
   const connected = await connectDb()
@@ -9,32 +11,46 @@ async function seed() {
     console.error('Seed aborted — MONGODB_URI is not set or unreachable.')
     process.exit(1)
   }
-  const username = env.clinicianUsername
   const email = env.clinicianEmail.toLowerCase()
 
-  const existing = await ClinicianModel.findOne({ $or: [{ username }, { email }] })
+  const existing = await ClinicianModel.findOne({ email })
   if (existing) {
-    // Migrate older records that predate username login; never reset the password.
-    let changed = false
-    if (existing.username !== username) {
-      existing.username = username
-      changed = true
+    // If no TOTP secret exists, generate one now
+    if (!existing.totpSecret) {
+      const { secret, uri } = createTotp(email)
+      existing.totpSecret = secret
+      await existing.save()
+
+      console.log('\n=== Google Authenticator Setup ===\n')
+      console.log('Scan this QR code with Google Authenticator:\n')
+      const qrDataUrl = await QRCode.toString(uri, { type: 'terminal', small: true })
+      console.log(qrDataUrl)
+      console.log(`\nManual entry key: ${secret}`)
+      console.log(`\nURI: ${uri}\n`)
+      console.log('==================================\n')
+    } else {
+      console.log(`Clinician ${email} already has TOTP configured.`)
+      console.log(`To regenerate, delete the totpSecret field in MongoDB and re-run this script.`)
     }
-    if (existing.email !== email) {
-      existing.email = email
-      changed = true
-    }
-    if (changed) await existing.save()
-    console.log(`Clinician ${username} already exists.`)
   } else {
+    const { secret, uri } = createTotp(email)
+
     await ClinicianModel.create({
-      username,
       email,
       name: 'Clinical Team',
       role: 'dietitian',
       passwordHash: await bcrypt.hash(env.clinicianPassword, 10),
+      totpSecret: secret,
     })
-    console.log(`Seeded clinician ${username}.`)
+
+    console.log('\n=== Google Authenticator Setup ===\n')
+    console.log('Scan this QR code with Google Authenticator:\n')
+    const qrDataUrl = await QRCode.toString(uri, { type: 'terminal', small: true })
+    console.log(qrDataUrl)
+    console.log(`\nManual entry key: ${secret}`)
+    console.log(`\nURI: ${uri}\n`)
+    console.log('==================================\n')
+    console.log(`Seeded clinician ${email} with TOTP enabled.`)
   }
   process.exit(0)
 }

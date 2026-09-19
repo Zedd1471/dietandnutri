@@ -161,6 +161,12 @@ export function AdminLayout() {
         >
           Orders
         </NavLink>
+        <NavLink
+          to="/admin/settings"
+          className={({ isActive }) => (isActive ? 'active' : '')}
+        >
+          Settings
+        </NavLink>
         <button type="button" className="btn btn-ghost" onClick={handleLogout}>
           Sign out
         </button>
