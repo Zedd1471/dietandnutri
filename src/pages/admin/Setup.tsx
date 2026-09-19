@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { loginAsAdmin } from '../../lib/auth'
-import { Button, Card, Field, Input } from '../../components/ui'
+import { Card, Field, Input } from '../../components/ui'
 
 export function Setup() {
   const navigate = useNavigate()
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
 
   // Verification step
   const [code, setCode] = useState('')
-  const [verifying, setVerifying] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'success'>('idle')
 
   useEffect(() => {
     async function load() {
@@ -36,21 +37,36 @@ export function Setup() {
 
   async function handleVerify(e: FormEvent) {
     e.preventDefault()
-    setVerifying(true)
+    if (status === 'verifying' || code.length !== 6) return
+    setStatus('verifying')
     setError('')
     const ok = await loginAsAdmin(code)
-    setVerifying(false)
     if (ok) {
-      navigate('/admin/clients', { replace: true })
+      setStatus('success')
+      setTimeout(() => navigate('/admin/clients', { replace: true }), 400)
     } else {
+      setStatus('idle')
       setError('Invalid code. Make sure you scanned the QR code correctly.')
+    }
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const val = e.target.value.replace(/\D/g, '').slice(0, 6)
+    setCode(val)
+    if (val.length === 6) {
+      setTimeout(() => formRef.current?.requestSubmit(), 0)
     }
   }
 
   return (
     <main className="container page" style={{ maxWidth: 480 }}>
       <Card title="Set Up Google Authenticator" subtitle="Scan the QR code below with your authenticator app.">
-        {loading && <p>Loading…</p>}
+        {loading && (
+          <div style={{ textAlign: 'center', padding: '40px 0' }}>
+            <span className="page-loader-spin" />
+            <p style={{ marginTop: 12, color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>Generating QR code&hellip;</p>
+          </div>
+        )}
 
         {error && <div className="alert alert-danger">{error}</div>}
 
@@ -69,27 +85,48 @@ export function Setup() {
             </p>
             <ol style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 20, paddingLeft: 20 }}>
               <li>Open <strong>Google Authenticator</strong> on your phone</li>
-              <li>Tap the <strong>+</strong> button → <strong>Scan a QR code</strong></li>
+              <li>Tap the <strong>+</strong> button &rarr; <strong>Scan a QR code</strong></li>
               <li>Point your camera at the QR code above</li>
               <li>Enter the 6-digit code below to verify</li>
             </ol>
 
-            <form onSubmit={handleVerify}>
+            <form ref={formRef} onSubmit={handleVerify}>
               <Field label="Enter the 6-digit code from your authenticator">
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="000000"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                  style={{ textAlign: 'center', fontSize: '1.5rem', letterSpacing: '0.4em', fontVariantNumeric: 'tabular-nums' }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="000000"
+                    maxLength={6}
+                    value={code}
+                    onChange={handleChange}
+                    disabled={status === 'verifying' || status === 'success'}
+                    style={{
+                      textAlign: 'center',
+                      fontSize: '1.5rem',
+                      letterSpacing: '0.4em',
+                      fontVariantNumeric: 'tabular-nums',
+                      paddingRight: status === 'verifying' ? 48 : 13,
+                      transition: 'border-color 0.2s, box-shadow 0.2s',
+                      ...(status === 'success' ? { borderColor: 'var(--color-primary)', boxShadow: '0 0 0 3px rgba(74, 222, 128, 0.2)' } : {}),
+                    }}
+                  />
+                  {status === 'verifying' && (
+                    <span className="page-loader-spin" style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20 }} />
+                  )}
+                  {status === 'success' && (
+                    <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-primary)', fontSize: '1.2rem' }}>
+                      &#10003;
+                    </span>
+                  )}
+                </div>
               </Field>
-              <Button type="submit" className="btn-block" disabled={verifying || code.length !== 6}>
-                {verifying ? 'Verifying…' : 'Verify & Complete Setup'}
-              </Button>
+              {status === 'verifying' && (
+                <p style={{ textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: 8 }}>
+                  Verifying code&hellip;
+                </p>
+              )}
             </form>
           </>
         )}
