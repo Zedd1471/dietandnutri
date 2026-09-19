@@ -1,13 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMockClients, type ClientRecord } from '../../lib/store'
 import { api } from '../../lib/api'
-import { Badge, Card } from '../../components/ui'
+import { Badge, Card, Input } from '../../components/ui'
+
+function ClientSkeleton() {
+  return (
+    <div className="card flat client-card" style={{ opacity: 0.6 }}>
+      <div className="client-top">
+        <div className="client-identity">
+          <div style={{ width: 140, height: 16, borderRadius: 4, background: 'var(--color-border)', marginBottom: 6 }} />
+          <div style={{ width: 200, height: 12, borderRadius: 4, background: 'var(--color-border)' }} />
+        </div>
+        <div style={{ width: 80, height: 32, borderRadius: 6, background: 'var(--color-border)' }} />
+      </div>
+      <div className="client-meta">
+        <div style={{ width: 60, height: 22, borderRadius: 999, background: 'var(--color-border)' }} />
+        <div style={{ width: 72, height: 22, borderRadius: 999, background: 'var(--color-border)' }} />
+        <div style={{ width: 68, height: 22, borderRadius: 999, background: 'var(--color-border)' }} />
+      </div>
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <div style={{ textAlign: 'center', padding: '64px 24px' }}>
+      <div style={{ fontSize: '2.5rem', marginBottom: 12, opacity: 0.4 }}>&#128100;</div>
+      <h3 style={{ marginBottom: 8 }}>No clients yet</h3>
+      <p className="muted" style={{ maxWidth: 360, margin: '0 auto' }}>
+        Clients will appear here once they submit an intake form and complete payment.
+      </p>
+    </div>
+  )
+}
 
 export function Clients() {
   const [records, setRecords] = useState<ClientRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [sandbox, setSandbox] = useState(false)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     let active = true
@@ -29,6 +61,16 @@ export function Clients() {
       active = false
     }
   }, [])
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return records
+    const q = search.toLowerCase()
+    return records.filter(
+      (r) =>
+        r.client.fullName.toLowerCase().includes(q) ||
+        r.client.email.toLowerCase().includes(q),
+    )
+  }, [records, search])
 
   const success = records.filter((r) => r.transaction?.status === 'success')
   const built = records.filter((r) => r.plan)
@@ -64,39 +106,67 @@ export function Clients() {
         </Card>
       </div>
 
+      {!loading && records.length > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <Input
+            type="text"
+            placeholder="Search by name or email…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ maxWidth: 320 }}
+          />
+        </div>
+      )}
+
       <div className="client-list">
-        {records.map((r) => (
-          <Card key={r.client.clientId} flat className="client-card">
-            <div className="client-top">
-              <div className="client-identity">
-                <strong>{r.client.fullName}</strong>
-                <div className="muted small">{r.client.email}</div>
+        {loading ? (
+          <>
+            <ClientSkeleton />
+            <ClientSkeleton />
+            <ClientSkeleton />
+          </>
+        ) : filtered.length === 0 ? (
+          search ? (
+            <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+              <p className="muted">No clients match &ldquo;{search}&rdquo;</p>
+            </div>
+          ) : (
+            <EmptyState />
+          )
+        ) : (
+          filtered.map((r) => (
+            <Card key={r.client.clientId} flat className="client-card">
+              <div className="client-top">
+                <div className="client-identity">
+                  <strong>{r.client.fullName}</strong>
+                  <div className="muted small">{r.client.email}</div>
+                </div>
+                <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
+                  Build plan
+                </Link>
               </div>
-              <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
-                Build plan
-              </Link>
-            </div>
-            <div className="client-meta">
-              {r.transaction ? (
-                <Badge tone={r.transaction.status}>
-                  {r.transaction.status} · ₦{r.transaction.amount.toLocaleString()}
-                </Badge>
-              ) : (
-                <Badge tone="pending">no payment</Badge>
-              )}
-              {r.assessment?.completed ? (
-                <Badge tone="success">assessed</Badge>
-              ) : (
-                <Badge tone="pending">no assessment</Badge>
-              )}
-              {r.plan ? (
-                <Badge tone="success">plan built</Badge>
-              ) : (
-                <Badge tone="pending">no plan</Badge>
-              )}
-            </div>
-          </Card>
-        ))}
+              <div className="client-meta">
+                {r.transaction ? (
+                  <Badge tone={r.transaction.status}>
+                    {r.transaction.status} · ₦{r.transaction.amount.toLocaleString()}
+                  </Badge>
+                ) : (
+                  <Badge tone="pending">no payment</Badge>
+                )}
+                {r.assessment?.completed ? (
+                  <Badge tone="success">assessed</Badge>
+                ) : (
+                  <Badge tone="pending">no assessment</Badge>
+                )}
+                {r.plan ? (
+                  <Badge tone="success">plan built</Badge>
+                ) : (
+                  <Badge tone="pending">no plan</Badge>
+                )}
+              </div>
+            </Card>
+          ))
+        )}
       </div>
     </div>
   )
