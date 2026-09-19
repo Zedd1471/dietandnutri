@@ -37,6 +37,11 @@
   --shadow-lg: 0 24px 60px -18px rgba(26, 77, 46, 0.22);
   --shadow-glow: 0 10px 34px -10px rgba(39, 174, 96, 0.4);
   --max-width: 1120px;
+
+  /* Emil Kowalski easing curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 *,
@@ -44,6 +49,104 @@
 *::after {
   box-sizing: border-box;
 }
+
+/* --- Mobile-native baseline --- */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+input, textarea, select {
+  font-size: 16px;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Gate hover behind capability query — prevents sticky hover on touch */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    text-decoration: none;
+  }
+  .nav a:hover {
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+  .card:hover {
+    transform: translateY(-4px) scale(1.01);
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(26, 77, 46, 0.3);
+    box-shadow: var(--shadow);
+  }
+  .product-card:hover {
+    transform: translateY(-4px);
+  }
+  .info-card:hover {
+    transform: translateY(-2px);
+  }
+  .career-item:hover {
+    transform: translateY(-2px);
+  }
+  .contact-row:hover {
+    background: var(--color-surface);
+    transform: translateX(4px);
+  }
+  .theme-toggle:hover,
+  .nav-toggle:hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  .store-toggle-floating:hover {
+    transform: translateY(-2px) scale(1.05);
+  }
+  .floating-actions .theme-toggle:hover {
+    transform: translateY(-2px) scale(1.05);
+  }
+  .chip:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  .sidebar a:hover {
+    transform: translateX(3px);
+  }
+}
+
+[data-theme='dark'] button, [data-theme='dark'] a, [data-theme='dark'] [role="button"] {
+  -webkit-user-select: none;
+}
+
+/* --- Stagger animation for lists --- */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-item {
+  animation: fadeSlideIn 300ms var(--ease-out) both;
+}
+
+.stagger-item:nth-child(1) { animation-delay: 0ms; }
+.stagger-item:nth-child(2) { animation-delay: 50ms; }
+.stagger-item:nth-child(3) { animation-delay: 100ms; }
+.stagger-item:nth-child(4) { animation-delay: 150ms; }
+.stagger-item:nth-child(5) { animation-delay: 200ms; }
+.stagger-item:nth-child(6) { animation-delay: 250ms; }
+.stagger-item:nth-child(7) { animation-delay: 300ms; }
+.stagger-item:nth-child(8) { animation-delay: 350ms; }
 
 html,
 body,
@@ -252,11 +355,6 @@ a:hover {
   padding-block: 4px;
 }
 
-.nav a:hover {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
 .nav a::after {
   content: '';
   position: absolute;
@@ -304,13 +402,7 @@ a:hover {
     box-shadow 0.2s ease;
 }
 
-.theme-toggle:hover,
-.nav-toggle:hover {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
+
 
 .theme-toggle-floating {
   position: fixed;
@@ -411,12 +503,7 @@ a:hover {
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.sidebar a:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  text-decoration: none;
-  transform: translateX(3px);
-}
+
 
 .sidebar a.active {
   background: var(--gradient-brand);
@@ -446,7 +533,7 @@ a:hover {
     0 12px 32px rgba(0, 0, 0, 0.02),
     inset 0 1px 1px rgba(255, 255, 255, 0.5);
   padding: 3px;
-  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.4s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.4s ease;
+  transition: transform 0.3s var(--ease-drawer), box-shadow 0.3s var(--ease-drawer), border-color 0.3s ease;
 }
 
 .card-inner {
@@ -507,8 +594,8 @@ a:hover {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.25s cubic-bezier(0.32, 0.72, 0, 1),
-    background 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out),
+    background 0.16s ease, border-color 0.16s ease;
   text-decoration: none;
   color: var(--color-text);
   position: relative;
@@ -527,10 +614,6 @@ a:hover {
 
 .btn:hover::after {
   opacity: 1;
-}
-
-.btn:hover {
-  text-decoration: none;
 }
 
 .btn:active {
@@ -676,10 +759,7 @@ a:hover {
     box-shadow 0.2s ease;
 }
 
-.chip:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
+
 
 .chip input {
   accent-color: var(--color-primary);
@@ -1373,12 +1453,6 @@ a:hover {
   transition: opacity 0.3s ease;
 }
 
-.feature-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(26, 77, 46, 0.3);
-  box-shadow: var(--shadow);
-}
-
 .feature-card:hover::before {
   opacity: 1;
 }
@@ -1523,13 +1597,7 @@ a:hover {
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-.info-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(26, 77, 46, 0.2);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.06),
-    0 10px 24px rgba(0, 0, 0, 0.05);
-}
+
 
 .career-item {
   position: relative;
@@ -1560,13 +1628,7 @@ a:hover {
   background: var(--gradient-brand);
 }
 
-.career-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(26, 77, 46, 0.2);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.06),
-    0 10px 24px rgba(0, 0, 0, 0.05);
-}
+
 
 .career-role {
   font-weight: 800;
@@ -1638,10 +1700,7 @@ a:hover {
   transition: background 0.18s ease, transform 0.18s ease;
 }
 
-.contact-row:hover {
-  background: var(--color-surface);
-  transform: translateX(4px);
-}
+
 
 .contact-row-icon {
   width: 44px;
@@ -2613,12 +2672,7 @@ a:hover {
   position: relative;
 }
 
-.store-toggle-floating:hover {
-  transform: translateY(-2px) scale(1.05);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.12),
-    0 12px 32px rgba(0, 0, 0, 0.1);
-}
+
 
 .store-toggle-floating img {
   width: 26px;
@@ -2658,12 +2712,7 @@ a:hover {
     0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
-.floating-actions .theme-toggle:hover {
-  transform: translateY(-2px) scale(1.05);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.12),
-    0 12px 32px rgba(0, 0, 0, 0.1);
-}
+
 
 [data-theme='dark'] .floating-actions .theme-toggle {
   background: rgba(21, 32, 24, 0.8);
@@ -2866,14 +2915,6 @@ a:hover {
     0 4px 12px rgba(0, 0, 0, 0.06),
     0 12px 32px rgba(0, 0, 0, 0.04);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.product-card:hover {
-  transform: translateY(-4px);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.06),
-    0 8px 24px rgba(0, 0, 0, 0.1),
-    0 20px 48px rgba(0, 0, 0, 0.06);
 }
 
 [data-theme='dark'] .product-card {

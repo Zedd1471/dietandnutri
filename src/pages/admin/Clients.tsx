@@ -92,15 +92,15 @@ export function Clients() {
       )}
 
       <div className="grid grid-3" style={{ marginBottom: 24 }}>
-        <Card>
+        <Card className="stagger-item">
           <div className="muted small">Active clients</div>
           <div className="stat">{loading ? '…' : records.length}</div>
         </Card>
-        <Card>
+        <Card className="stagger-item">
           <div className="muted small">Payments confirmed</div>
           <div className="stat">{loading ? '…' : success.length}</div>
         </Card>
-        <Card>
+        <Card className="stagger-item">
           <div className="muted small">Plans built</div>
           <div className="stat">{loading ? '…' : built.length}</div>
         </Card>
@@ -135,7 +135,7 @@ export function Clients() {
           )
         ) : (
           filtered.map((r) => (
-            <Card key={r.client.clientId} flat className="client-card">
+            <Card key={r.client.clientId} flat className="client-card stagger-item">
               <div className="client-top">
                 <div className="client-identity">
                   <strong>{r.client.fullName}</strong>
