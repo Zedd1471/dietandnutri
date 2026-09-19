@@ -13,7 +13,6 @@ export function Setup() {
   // Verification step
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
-  const [verified, setVerified] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -42,25 +41,10 @@ export function Setup() {
     const ok = await loginAsAdmin(code)
     setVerifying(false)
     if (ok) {
-      setVerified(true)
+      navigate('/admin/clients', { replace: true })
     } else {
       setError('Invalid code. Make sure you scanned the QR code correctly.')
     }
-  }
-
-  if (verified) {
-    return (
-      <main className="container page" style={{ maxWidth: 480 }}>
-        <Card title="Setup Complete" subtitle="Your authenticator is configured.">
-          <p style={{ marginBottom: 16 }}>
-            You can now sign in at <a href="/admin">/admin</a> using the 6-digit code from your authenticator app.
-          </p>
-          <Button onClick={() => navigate('/admin/clients', { replace: true })}>
-            Go to Admin
-          </Button>
-        </Card>
-      </main>
-    )
   }
 
   return (
