@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { loginAsAdmin } from '../../lib/auth'
-import { Button, Card, Field, Input } from '../../components/ui'
+import { Card, Field, Input } from '../../components/ui'
 
 export function AdminLogin() {
   const navigate = useNavigate()
@@ -11,9 +11,11 @@ export function AdminLogin() {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (submitting || code.length !== 6) return
     setSubmitting(true)
     setError('')
     const ok = await loginAsAdmin(code)
@@ -25,10 +27,18 @@ export function AdminLogin() {
     }
   }
 
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const val = e.target.value.replace(/\D/g, '').slice(0, 6)
+    setCode(val)
+    if (val.length === 6) {
+      setTimeout(() => formRef.current?.requestSubmit(), 0)
+    }
+  }
+
   return (
     <main className="container page" style={{ maxWidth: 440 }}>
       <Card title="Admin Sign In" subtitle="Enter the 6-digit code from your authenticator app.">
-        <form onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
           <Field label="Authenticator Code">
             <Input
               type="text"
@@ -37,14 +47,11 @@ export function AdminLogin() {
               placeholder="000000"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              onChange={handleChange}
               style={{ textAlign: 'center', fontSize: '1.5rem', letterSpacing: '0.4em', fontVariantNumeric: 'tabular-nums' }}
             />
           </Field>
           {error && <div className="alert alert-danger">{error}</div>}
-          <Button type="submit" className="btn-block" style={{ marginTop: 8 }} disabled={submitting || code.length !== 6}>
-            {submitting ? 'Verifying…' : 'Sign in'}
-          </Button>
         </form>
       </Card>
     </main>
