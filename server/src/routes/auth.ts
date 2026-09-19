@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import { z } from 'zod'
 import { Router } from 'express'
 import { ClinicianModel } from '../models/Clinician.js'
@@ -16,6 +17,48 @@ const regenerateSchema = z.object({
 
 export const authRouter = Router()
 
+// POST /api/auth/2fa/setup — generate TOTP secret and return QR code (unauthenticated, first-time setup)
+authRouter.post('/2fa/setup', async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Setup requires a database connection.' })
+      return
+    }
+
+    const clinician = await ClinicianModel.findOne()
+    if (!clinician) {
+      res.status(404).json({ error: 'No clinician account found. Run the seed script first.' })
+      return
+    }
+
+    // Generate new TOTP secret
+    const { secret, uri } = createTotp(clinician.email)
+    clinician.totpSecret = secret
+    await clinician.save()
+
+    // Generate QR code as data URL
+    const qrDataUrl = await QRCode.toDataURL(uri, { width: 256, margin: 2 })
+
+    res.json({ qrDataUrl, secret })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /api/auth/2fa/check — check if TOTP is already configured (unauthenticated)
+authRouter.get('/2fa/check', async (_req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.json({ configured: false })
+      return
+    }
+    const clinician = await ClinicianModel.findOne()
+    res.json({ configured: Boolean(clinician?.totpSecret) })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // POST /api/auth/login — TOTP-only login
 authRouter.post('/login', async (req, res, next) => {
   try {
@@ -32,7 +75,7 @@ authRouter.post('/login', async (req, res, next) => {
 
     const clinician = await ClinicianModel.findOne()
     if (!clinician || !clinician.totpSecret) {
-      res.status(401).json({ error: 'Authenticator not configured. Run the seed script first.' })
+      res.status(401).json({ error: 'Authenticator not configured. Go to /admin/setup first.' })
       return
     }
 
