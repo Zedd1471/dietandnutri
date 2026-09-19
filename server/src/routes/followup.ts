@@ -5,6 +5,7 @@ import { AssessmentModel } from '../models/Assessment.js'
 import { PlanModel } from '../models/Plan.js'
 import { requireAuth } from '../middleware/auth.js'
 import { hasMongo } from '../config/env.js'
+import { clientReminderEmail, sendToClient, notificationsConfigured } from '../services/notify.js'
 
 const reminderSchema = z.object({
   clientId: z.string().min(1),
@@ -83,14 +84,28 @@ followUpRouter.post('/send-reminder', async (req, res, next) => {
       return
     }
 
-    const { email, fullName } = parsed.data
+    const { email, fullName, clientId } = parsed.data
 
-    console.log(`[follow-up] Reminder sent to ${email} for ${fullName}`)
+    if (!notificationsConfigured()) {
+      res.status(503).json({ error: 'Email is not configured. Set SMTP_USER and SMTP_APP_PASSWORD.' })
+      return
+    }
 
-    res.json({
-      success: true,
-      message: `Reminder email queued for ${fullName} (${email})`,
-    })
+    // Look up the client's plan tier for the email
+    let tier = 'essential'
+    if (hasMongo) {
+      const client = await ClientModel.findOne({ clientId }).lean()
+      if (client?.planTier) tier = client.planTier
+    }
+
+    const { subject, html } = clientReminderEmail({ clientName: fullName, clientEmail: email, tier })
+    const sent = await sendToClient(email, subject, html)
+
+    if (sent) {
+      res.json({ success: true, message: `Reminder sent to ${fullName} (${email})` })
+    } else {
+      res.status(500).json({ error: 'Failed to send email. Check SMTP configuration.' })
+    }
   } catch (err) {
     next(err)
   }

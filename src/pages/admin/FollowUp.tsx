@@ -66,6 +66,9 @@ export function FollowUp() {
   const [loading, setLoading] = useState(true)
   const [sandbox, setSandbox] = useState(false)
   const [filter, setFilter] = useState<'all' | 'overdue' | 'due' | 'upcoming'>('all')
+  const [sendingId, setSendingId] = useState<string | null>(null)
+  const [sentId, setSentId] = useState<string | null>(null)
+  const [errorId, setErrorId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -91,6 +94,30 @@ export function FollowUp() {
     })()
     return () => { active = false }
   }, [])
+
+  async function sendReminder(client: FollowUpClient) {
+    setSendingId(client.clientId)
+    setErrorId(null)
+    setSentId(null)
+    try {
+      await api('/admin/send-reminder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: client.clientId,
+          email: client.email,
+          fullName: client.fullName,
+        }),
+      })
+      setSentId(client.clientId)
+      setTimeout(() => setSentId(null), 3000)
+    } catch {
+      setErrorId(client.clientId)
+      setTimeout(() => setErrorId(null), 3000)
+    } finally {
+      setSendingId(null)
+    }
+  }
 
   const filtered = filter === 'all' ? clients : clients.filter((c) => c.status === filter)
 
@@ -163,41 +190,41 @@ export function FollowUp() {
             <p>No clients match this filter.</p>
           </div>
         )}
-        {filtered.map((client) => (
-          <div key={client.clientId} className={`followup-row followup-row-${client.status}`}>
-            <div className="followup-avatar">
-              {(client.fullName || '?').charAt(0)}
+        {filtered.map((client) => {
+          const isSending = sendingId === client.clientId
+          const wasSent = sentId === client.clientId
+          const hasError = errorId === client.clientId
+          return (
+            <div key={client.clientId} className={`followup-row followup-row-${client.status}`}>
+              <div className="followup-avatar">
+                {(client.fullName || '?').charAt(0)}
+              </div>
+              <div className="followup-info">
+                <span className="followup-name">{client.fullName}</span>
+                <span className="followup-email">{client.email}</span>
+              </div>
+              <div className="followup-tier">
+                <span className="tier-badge">{client.planTier}</span>
+              </div>
+              <div className="followup-date">
+                <span className="followup-date-label">Next follow-up</span>
+                <span className="followup-date-value">{formatDate(client.nextFollowUp)}</span>
+              </div>
+              <div className={`followup-status followup-status-${client.status}`}>
+                {daysLabel(client.daysUntilFollowUp)}
+              </div>
+              <button
+                type="button"
+                className={`btn btn-sm ${wasSent ? 'btn-primary' : hasError ? '' : 'btn-secondary'}`}
+                style={hasError ? { borderColor: 'var(--color-danger)', color: 'var(--color-danger)' } : undefined}
+                disabled={isSending || sandbox}
+                onClick={() => sendReminder(client)}
+              >
+                {isSending ? 'Sending…' : wasSent ? 'Sent!' : hasError ? 'Failed' : 'Send Reminder'}
+              </button>
             </div>
-            <div className="followup-info">
-              <span className="followup-name">{client.fullName}</span>
-              <span className="followup-email">{client.email}</span>
-            </div>
-            <div className="followup-tier">
-              <span className="tier-badge">{client.planTier}</span>
-            </div>
-            <div className="followup-date">
-              <span className="followup-date-label">Next follow-up</span>
-              <span className="followup-date-value">{formatDate(client.nextFollowUp)}</span>
-            </div>
-            <div className={`followup-status followup-status-${client.status}`}>
-              {daysLabel(client.daysUntilFollowUp)}
-            </div>
-            {(() => {
-              const subject = encodeURIComponent(`Follow-up: ${client.fullName} — Diet & NutriPlus`)
-              const body = encodeURIComponent(
-                `Hi ${client.fullName.split(' ')[0]},\n\nThis is a reminder about your follow-up consultation.\n\nPlease let us know if you have any questions.\n\nBest regards,\nDiet & NutriPlus Team`,
-              )
-              return (
-                <a
-                  className="btn btn-secondary btn-sm"
-                  href={`mailto:${client.email}?subject=${subject}&body=${body}`}
-                >
-                  Send Reminder
-                </a>
-              )
-            })()}
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

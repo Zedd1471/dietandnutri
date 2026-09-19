@@ -133,3 +133,49 @@ export async function notifyClinician(subject: string, html: string): Promise<vo
     console.error('[notify] failed to send clinician email:', (err as Error).message)
   }
 }
+
+export interface ClientReminderDetails {
+  clientName: string
+  clientEmail: string
+  tier: string
+}
+
+export function clientReminderEmail(d: ClientReminderDetails): { subject: string; html: string } {
+  const firstName = d.clientName.split(' ')[0]
+  const subject = `Your follow-up consultation — Diet & NutriPlus`
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1a2a1e">
+<h2 style="margin:0 0 4px">Hi ${esc(firstName)},</h2>
+<p style="color:#5c6b5e;font-size:14px;margin:0 0 16px">Diet &amp; NutriPlus — follow-up reminder</p>
+<p style="font-size:15px;line-height:1.6;margin:0 0 16px">
+This is a friendly reminder that your follow-up consultation is due.
+We'd love to check in on your progress and make any adjustments to your nutrition plan.
+</p>
+<p style="font-size:15px;line-height:1.6;margin:0 0 16px">
+Please reply to this email or reach out to us to schedule your follow-up session.
+</p>
+<p style="font-size:15px;line-height:1.6;margin:0 0 24px">
+Best regards,<br/>
+<strong>Diet &amp; NutriPlus Team</strong>
+</p>
+<p style="color:#5c6b5e;font-size:12px;margin:0">
+This is an automated reminder for your ${esc(d.tier)} plan follow-up.
+</p>
+</div>`
+  return { subject, html }
+}
+
+export async function sendToClient(email: string, subject: string, html: string): Promise<boolean> {
+  const t = getTransporter()
+  if (!t) {
+    console.warn('[notify] SMTP not configured — cannot send to client:', email)
+    return false
+  }
+  try {
+    await t.sendMail({ from: env.smtpUser, to: email, subject, html })
+    console.log('[notify] client email sent:', email, subject)
+    return true
+  } catch (err) {
+    console.error('[notify] failed to send client email:', email, (err as Error).message)
+    return false
+  }
+}
