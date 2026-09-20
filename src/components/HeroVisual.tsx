@@ -8,10 +8,6 @@ const DAMPING = 15
 const STIFFNESS_LEAVES = 120
 const DAMPING_LEAVES = 18
 
-function useSpringValue(target: ReturnType<typeof useMotionValue>, stiffness: number, damping: number) {
-  return useSpring(target, { stiffness, damping })
-}
-
 export function HeroVisual() {
   const containerRef = useRef<HTMLDivElement>(null)
   const idleAngle = useMotionValue(0)
