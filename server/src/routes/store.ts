@@ -183,6 +183,43 @@ adminStoreRouter.put('/orders/:id/fulfill', requireAuth, async (req, res, next) 
   }
 })
 
+// Admin: delete one order
+adminStoreRouter.delete('/orders/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const result = await OrderModel.deleteOne({ orderId: req.params.id })
+    if (result.deletedCount === 0) {
+      res.status(404).json({ error: 'Order not found.' })
+      return
+    }
+    res.json({ ok: true, deleted: { orders: 1 } })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: clear all orders (requires confirm: "DELETE")
+adminStoreRouter.delete('/orders', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const confirm = typeof req.body?.confirm === 'string' ? req.body.confirm : ''
+    if (confirm !== 'DELETE') {
+      res.status(400).json({ error: 'Send body { "confirm": "DELETE" } to clear all orders.' })
+      return
+    }
+    const result = await OrderModel.deleteMany({})
+    res.json({ ok: true, deleted: { orders: result.deletedCount } })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // Public: list active categories
 storeRouter.get('/categories', async (_req, res, next) => {
   try {

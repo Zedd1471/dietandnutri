@@ -1,5 +1,29 @@
 export type TransactionStatus = 'pending' | 'success' | 'failed'
 
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'fulfilled'
+
+export interface StoreOrderItem {
+  productId: string
+  name: string
+  quantity: number
+  unitPrice: number
+  salePrice: number
+}
+
+export interface StoreOrder {
+  orderId: string
+  items: StoreOrderItem[]
+  total: number
+  customerName: string
+  customerEmail: string
+  customerPhone?: string
+  customerAddress?: string
+  paymentReference?: string
+  status: OrderStatus
+  channel?: string
+  createdAt?: string
+}
+
 export interface Client {
   clientId: string
   fullName: string

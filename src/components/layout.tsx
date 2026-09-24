@@ -6,6 +6,7 @@ import { AnimatedOutlet } from './motion'
 import { ThemeToggle } from './ThemeToggle'
 import { CartDrawer } from './CartDrawer'
 import { StoreCheckout } from './StoreCheckout'
+import { FloatingDock, AboutIcon, PlansIcon, ContactIcon, StoreIcon, type DockItem } from './FloatingDock'
 import brandLogo from '../assets/DN logo.png'
 import shoppingBagImg from '../assets/shopping-bag.png'
 import cartImg from '../assets/cart.png'
@@ -58,6 +59,12 @@ export function PublicLayout() {
   const { getItemCount } = useCart()
   const itemCount = getItemCount()
   const isStore = location.pathname === '/store' || location.pathname.startsWith('/store/')
+  const dockItems: DockItem[] = [
+    { title: 'About', to: '/about', icon: <AboutIcon /> },
+    { title: 'Plans', to: '/pricing', icon: <PlansIcon /> },
+    { title: 'Contact', to: '/contact', icon: <ContactIcon /> },
+    { title: 'NutriStore', to: '/store', icon: <StoreIcon /> },
+  ]
 
   useEffect(() => {
     setMenuOpen(false)
@@ -70,7 +77,8 @@ export function PublicLayout() {
       <header className={`topbar ${scrolled ? 'topbar-scrolled' : ''}`.trim()}>
         <div className="container topbar-inner">
           <Brand />
-          <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()}>
+          <FloatingDock items={dockItems} />
+          <nav className={`nav ${menuOpen ? 'open' : ''}`.trim()} aria-label="Mobile">
             <NavLink to="/about" className={({ isActive }) => isActive ? 'nav-active' : ''}>About</NavLink>
             <NavLink to="/pricing" className={({ isActive }) => isActive ? 'nav-active' : ''}>Plans</NavLink>
             <NavLink to="/contact" className={({ isActive }) => isActive ? 'nav-active' : ''}>Contact</NavLink>
@@ -137,6 +145,12 @@ export function AdminLayout() {
     <div className="admin-shell">
       <aside className="sidebar">
         <Brand />
+        <NavLink
+          to="/admin/overview"
+          className={({ isActive }) => (isActive ? 'active' : '')}
+        >
+          Overview
+        </NavLink>
         <NavLink
           to="/admin/clients"
           className={({ isActive }) => (isActive ? 'active' : '')}

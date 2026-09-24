@@ -387,6 +387,139 @@ a:hover {
   color: var(--color-primary) !important;
 }
 
+/* --- Floating dock (public top nav) --- */
+
+.floating-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    0 1px 2px rgba(26, 77, 46, 0.06),
+    0 8px 24px -10px rgba(26, 77, 46, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-theme='dark'] .floating-dock {
+  background: rgba(18, 28, 22, 0.72);
+  border-color: rgba(74, 222, 128, 0.12);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 10px 28px -12px rgba(0, 0, 0, 0.55);
+}
+
+.dock-link {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 5px;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), gap 0.28s var(--ease-out), padding 0.28s var(--ease-out);
+}
+
+.dock-link:hover {
+  text-decoration: none;
+  color: var(--color-primary);
+  background: rgba(5, 150, 105, 0.08);
+  gap: 7px;
+  padding: 5px 11px 5px 5px;
+}
+
+.dock-link.nav-active,
+.dock-link[aria-current='page'] {
+  color: var(--color-primary);
+  background: rgba(5, 150, 105, 0.12);
+}
+
+.dock-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.28s var(--ease-out), opacity 0.2s var(--ease-out);
+}
+
+.dock-link:hover .dock-label {
+  max-width: 7rem;
+  opacity: 1;
+}
+
+.dock-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-field-bg);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(26, 77, 46, 0.08);
+  cursor: pointer;
+}
+
+[data-theme='dark'] .dock-icon {
+  background: rgba(30, 42, 34, 0.9);
+  border-color: rgba(74, 222, 128, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='dark'] .dock-link:hover {
+  background: rgba(74, 222, 128, 0.1);
+  color: var(--color-primary);
+}
+
+[data-theme='dark'] .dock-link.nav-active,
+[data-theme='dark'] .dock-link[aria-current='page'] {
+  background: rgba(74, 222, 128, 0.14);
+  color: var(--color-primary);
+}
+
+.dock-link.nav-active .dock-icon,
+.dock-link[aria-current='page'] .dock-icon {
+  background: var(--gradient-brand);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px -4px rgba(5, 150, 105, 0.45);
+}
+
+.dock-icon-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .floating-dock {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) {
+  .topbar-inner > .nav {
+    display: none;
+  }
+
+  .nav-toggle {
+    display: none;
+  }
+}
+
 .theme-toggle,
 .nav-toggle {
   display: inline-grid;
@@ -512,6 +645,30 @@ a:hover {
 }
 
 .admin-main {
+  /* Shared emboss system — same plates as Overview (.dash) */
+  --emboss-plate:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(26, 77, 46, 0.08),
+    0 6px 14px rgba(26, 77, 46, 0.14),
+    0 2px 5px rgba(26, 77, 46, 0.1),
+    0 1px 2px rgba(26, 77, 46, 0.06);
+  --emboss-plate-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(26, 77, 46, 0.1),
+    0 10px 22px rgba(26, 77, 46, 0.18),
+    0 4px 8px rgba(26, 77, 46, 0.12),
+    0 1px 3px rgba(26, 77, 46, 0.08);
+  --emboss-well:
+    inset 0 2px 5px rgba(26, 77, 46, 0.14),
+    inset 0 1px 2px rgba(26, 77, 46, 0.1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.7),
+    inset 1px 0 0 rgba(255, 255, 255, 0.32);
+  --emboss-inset-sm:
+    inset 0 1px 3px rgba(26, 77, 46, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+  --plate-face: linear-gradient(180deg, #f7faf8 0%, #fcfdfd 100%);
+  --plate-face-strong: linear-gradient(180deg, #fafcfb 0%, #ffffff 100%);
+  --well-face: #e8efea;
   background:
     radial-gradient(900px 420px at 100% 0%, rgba(16, 185, 129, 0.1), transparent 60%),
     linear-gradient(180deg, #f3f8f5 0%, #edf3ef 100%);
@@ -561,6 +718,68 @@ a:hover {
   transform: none;
   border-color: var(--color-border);
   box-shadow: var(--shadow-sm);
+}
+
+/* Admin emboss plates — Overview look on every dashboard tab */
+.admin-main .card {
+  position: relative;
+  background: var(--plate-face);
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--emboss-plate);
+  padding: 0;
+}
+
+.admin-main .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.35),
+    transparent 42%,
+    rgba(26, 77, 46, 0.05)
+  );
+  opacity: 0.95;
+}
+
+.admin-main .card-inner {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-main .card:hover {
+  transform: translateY(-2px);
+  border-color: transparent;
+  box-shadow: var(--emboss-plate-hover);
+}
+
+.admin-main .card.flat,
+.admin-main .card.flat:hover {
+  transform: none;
+  box-shadow: var(--emboss-plate);
+}
+
+/* Bare cards (no Card component / card-inner) still need content padding */
+.admin-main .category-manager,
+.admin-main .order-card {
+  padding: 24px;
+}
+
+/* Admin filter chips align with the content column, not page center */
+.admin-main .admin-filters {
+  justify-content: flex-start;
+}
+
+/* Empty states follow the left reading column on Operate surfaces */
+.admin-main .empty-state {
+  text-align: left;
+  padding: 40px 4px 48px;
 }
 
 .card + .card {
@@ -629,13 +848,78 @@ a:hover {
 .btn-primary {
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 8px 24px -8px rgba(26, 77, 46, 0.5);
+  border-width: 2px;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 rgba(5, 150, 105, 0);
+  overflow: visible;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-deep);
+  background: transparent;
+  color: var(--color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px -8px rgba(26, 77, 46, 0.6);
+  box-shadow: 0 0 25px rgba(5, 150, 105, 0.55);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Star burst — DOM sparkles fly out on primary-button hover */
+.btn-primary {
+  overflow: visible;
+}
+
+.btn-primary .sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.btn-primary .sparkle {
+  position: absolute;
+  z-index: -5;
+  pointer-events: none;
+  transition-property: top, left, z-index, filter;
+  transition-duration: 1000ms;
+  transition-timing-function: cubic-bezier(0.05, 0.83, 0.43, 0.96);
+}
+
+.btn-primary .sparkle-star {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--color-primary);
+}
+
+[data-theme='dark'] .btn-primary .sparkle-star {
+  fill: #4ade80;
+}
+
+.btn-primary:hover:not(:disabled) .sparkle {
+  z-index: 2;
+  top: var(--sparkle-to-top);
+  left: var(--sparkle-to-left);
+  filter: drop-shadow(0 0 8px rgba(5, 150, 105, 0.85));
+}
+
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(2),
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(3),
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(4),
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(5),
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(6) {
+  transition-timing-function: cubic-bezier(0.04, 0.4, 0, 1.01);
+}
+
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(4),
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(6) {
+  transition-duration: 800ms;
+}
+
+.btn-primary:hover:not(:disabled) .sparkle:nth-child(5) {
+  transition-duration: 600ms;
 }
 
 .btn-secondary {
@@ -658,6 +942,19 @@ a:hover {
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--color-primary-soft);
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  border-color: var(--color-danger);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-block {
@@ -1796,6 +2093,35 @@ a:hover {
   text-align: center;
 }
 
+.admin-main .followup-stat {
+  background: var(--plate-face);
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--emboss-plate);
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-main .followup-stat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.35),
+    transparent 42%,
+    rgba(26, 77, 46, 0.05)
+  );
+  opacity: 0.95;
+}
+
+.admin-main .followup-stat > * {
+  position: relative;
+  z-index: 1;
+}
+
 .followup-stat-num {
   display: block;
   font-size: 2rem;
@@ -1865,6 +2191,47 @@ a:hover {
 }
 
 .followup-row-due {
+  border-left: 3px solid var(--color-accent);
+}
+
+.admin-main .followup-row {
+  background: var(--plate-face);
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--emboss-plate);
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-main .followup-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28),
+    transparent 40%,
+    rgba(26, 77, 46, 0.04)
+  );
+  opacity: 0.9;
+}
+
+.admin-main .followup-row > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-main .followup-row:hover {
+  box-shadow: var(--emboss-plate-hover);
+}
+
+.admin-main .followup-row-overdue {
+  border-left: 3px solid var(--color-danger);
+}
+
+.admin-main .followup-row-due {
   border-left: 3px solid var(--color-accent);
 }
 
@@ -2108,7 +2475,7 @@ a:hover {
 /* ---------- Admin polish ---------- */
 
 .sidebar .btn-ghost {
-  color: var(--color-text);
+  color: rgba(255, 255, 255, 0.88);
   margin-top: auto;
   justify-content: flex-start;
   padding: 11px 14px;
@@ -2116,7 +2483,7 @@ a:hover {
 
 .sidebar .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text);
+  color: #ffffff;
 }
 
 /* ---------- Dark theme ---------- */
@@ -2266,13 +2633,91 @@ a:hover {
 }
 
 [data-theme='dark'] .admin-main {
-  background:
-    radial-gradient(800px 380px at 100% 0%, rgba(74, 222, 128, 0.05), transparent 60%),
-    linear-gradient(180deg, #121e16 0%, #0f1a14 100%);
+  --emboss-plate:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 10px 24px rgba(0, 0, 0, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+  --emboss-plate-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 14px 32px rgba(0, 0, 0, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  --emboss-well:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 1px 0 0 rgba(255, 255, 255, 0.03);
+  --emboss-inset-sm:
+    inset 0 1px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --plate-face: linear-gradient(180deg, #2a2a2d 0%, #323236 100%);
+  --plate-face-strong: linear-gradient(180deg, #2e2e32 0%, #38383c 100%);
+  --well-face: #121214;
+  background: linear-gradient(180deg, #1e1e20 0%, #161618 100%);
+}
+
+[data-theme='dark'] .admin-main .card {
+  background: var(--plate-face);
+  border-color: transparent;
+  box-shadow: var(--emboss-plate);
+}
+
+[data-theme='dark'] .admin-main .card::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04),
+    transparent 40%,
+    rgba(0, 0, 0, 0.22)
+  );
+}
+
+[data-theme='dark'] .admin-main .card-inner {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme='dark'] .admin-main .card:hover {
+  border-color: transparent;
+  box-shadow: var(--emboss-plate-hover);
+}
+
+[data-theme='dark'] .admin-main .card.flat,
+[data-theme='dark'] .admin-main .card.flat:hover {
+  box-shadow: var(--emboss-plate);
+}
+
+[data-theme='dark'] .admin-main .category-manager,
+[data-theme='dark'] .admin-main .order-card {
+  padding: 24px;
 }
 
 [data-theme='dark'] .admin-table th {
   color: var(--color-text-muted);
+}
+
+[data-theme='dark'] .admin-main .followup-stat,
+[data-theme='dark'] .admin-main .followup-row,
+[data-theme='dark'] .admin-main .admin-table-wrap {
+  background: var(--plate-face);
+  box-shadow: var(--emboss-plate);
+}
+
+[data-theme='dark'] .admin-main .followup-stat::after,
+[data-theme='dark'] .admin-main .followup-row::after,
+[data-theme='dark'] .admin-main .admin-table-wrap::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04),
+    transparent 40%,
+    rgba(0, 0, 0, 0.22)
+  );
+}
+
+[data-theme='dark'] .admin-main .followup-row:hover {
+  box-shadow: var(--emboss-plate-hover);
 }
 
 [data-theme='dark'] .order-card,
@@ -2401,6 +2846,15 @@ a:hover {
 
 [data-theme='dark'] body::after {
   opacity: 0.3;
+}
+
+[data-theme='dark'] .btn-primary {
+  border-color: var(--color-primary);
+}
+
+[data-theme='dark'] .btn-primary:hover:not(:disabled) {
+  color: var(--color-primary);
+  box-shadow: 0 0 25px rgba(74, 222, 128, 0.4);
 }
 
 [data-theme='dark'] .btn-secondary {
@@ -3352,11 +3806,36 @@ a:hover {
   min-width: 0;
 }
 
-.admin-table-wrap {
-  overflow-x: auto;
+.admin-main .admin-table-wrap {
+  background: var(--plate-face);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--emboss-plate);
+  padding: 6px 4px 2px;
+  position: relative;
+  overflow: hidden;
 }
 
-.admin-table {
+.admin-main .admin-table-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32),
+    transparent 36%,
+    rgba(26, 77, 46, 0.045)
+  );
+  opacity: 0.9;
+}
+
+.admin-main .admin-table-wrap > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-main .admin-table {
   width: 100%;
   border-collapse: collapse;
 }
@@ -3822,6 +4301,13 @@ a:hover {
 
 .order-card-body {
   padding-top: 12px;
+}
+
+.order-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .order-items {

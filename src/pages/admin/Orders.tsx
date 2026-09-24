@@ -1,28 +1,10 @@
 import { useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import type { StoreOrder } from '../../lib/types'
+import { api, ApiError } from '../../lib/api'
 import { Reveal, Stagger, StaggerItem } from '../../components/motion'
+import { Sparkles } from '../../components/Sparkles'
 
-interface OrderItem {
-  productId: string
-  name: string
-  quantity: number
-  unitPrice: number
-  salePrice: number
-}
-
-interface Order {
-  orderId: string
-  items: OrderItem[]
-  total: number
-  customerName: string
-  customerEmail: string
-  customerPhone?: string
-  customerAddress?: string
-  paymentReference?: string
-  status: 'pending' | 'paid' | 'failed' | 'fulfilled'
-  channel?: string
-  createdAt?: string
-}
+type Order = StoreOrder
 
 const FILTERS = ['all', 'pending', 'paid', 'fulfilled', 'failed'] as const
 
@@ -40,6 +22,9 @@ export function Orders() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
   const [actioning, setActioning] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [clearing, setClearing] = useState(false)
+  const [error, setError] = useState('')
 
   async function loadOrders() {
     setLoading(true)
@@ -69,6 +54,38 @@ export function Orders() {
     }
   }
 
+  async function handleDelete(orderId: string) {
+    if (!confirm(`Delete order ${orderId}? This cannot be undone.`)) return
+    setError('')
+    setDeletingId(orderId)
+    try {
+      await api(`/admin/orders/${orderId}`, { method: 'DELETE' })
+      await loadOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not delete this order.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  async function handleClearAll() {
+    if (!confirm('Delete ALL orders? This cannot be undone.')) return
+    if (!confirm('Second confirm: permanently clear the ENTIRE order history?')) return
+    setError('')
+    setClearing(true)
+    try {
+      await api('/admin/orders', {
+        method: 'DELETE',
+        body: JSON.stringify({ confirm: 'DELETE' }),
+      })
+      await loadOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not clear orders.')
+    } finally {
+      setClearing(false)
+    }
+  }
+
   const filtered = filter === 'all' ? orders : orders.filter((o) => o.status === filter)
   const revenue = orders
     .filter((o) => o.status === 'paid' || o.status === 'fulfilled')
@@ -80,8 +97,24 @@ export function Orders() {
       <Reveal>
         <div className="admin-header">
           <h2>Orders</h2>
+          {!loading && orders.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              disabled={clearing}
+              onClick={() => void handleClearAll()}
+            >
+              {clearing ? 'Clearing…' : 'Clear all orders'}
+            </button>
+          )}
         </div>
       </Reveal>
+
+      {error && (
+        <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+          {error}
+        </div>
+      )}
 
       <Reveal>
         <div className="grid grid-3 admin-stats">
@@ -161,17 +194,27 @@ export function Orders() {
                     <span className="cart-total-amount">₦{order.total.toLocaleString()}</span>
                   </div>
                 </div>
-                {order.status === 'paid' && (
+                <div className="order-card-actions">
+                  {order.status === 'paid' && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-block"
+                      disabled={actioning === order.orderId}
+                      onClick={() => handleFulfill(order.orderId)}
+                    >
+                      <Sparkles />
+                      {actioning === order.orderId ? 'Updating…' : 'Mark as Fulfilled'}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="btn btn-primary btn-block"
-                    style={{ marginTop: 12 }}
-                    disabled={actioning === order.orderId}
-                    onClick={() => handleFulfill(order.orderId)}
+                    className="btn btn-danger btn-block"
+                    disabled={deletingId === order.orderId}
+                    onClick={() => void handleDelete(order.orderId)}
                   >
-                    {actioning === order.orderId ? 'Updating…' : 'Mark as Fulfilled'}
+                    {deletingId === order.orderId ? 'Deleting…' : 'Delete'}
                   </button>
-                )}
+                </div>
               </div>
             </StaggerItem>
           ))}

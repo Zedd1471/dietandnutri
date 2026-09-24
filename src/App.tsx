@@ -22,6 +22,9 @@ const PaymentCallback = lazy(() =>
 const AdminLogin = lazy(() =>
   import('./pages/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })),
 )
+const Overview = lazy(() =>
+  import('./pages/admin/Overview').then((m) => ({ default: m.Overview })),
+)
 const Clients = lazy(() => import('./pages/admin/Clients').then((m) => ({ default: m.Clients })))
 const BuildMatrix = lazy(() =>
   import('./pages/admin/BuildMatrix').then((m) => ({ default: m.BuildMatrix })),
@@ -87,6 +90,7 @@ export default function App() {
               </ProtectedRoute>
             }
           >
+            <Route path="/admin/overview" element={<Overview />} />
             <Route path="/admin/clients" element={<Clients />} />
             <Route path="/admin/build/:id" element={<BuildMatrix />} />
             <Route path="/admin/follow-up" element={<FollowUp />} />

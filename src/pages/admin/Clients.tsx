@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getMockClients, type ClientRecord } from '../../lib/store'
-import { api } from '../../lib/api'
+import { getMockClients, normalizeClientRecords, type ClientRecord } from '../../lib/store'
+import { api, ApiError } from '../../lib/api'
 import { Badge, Card, Input } from '../../components/ui'
 
 function ClientSkeleton() {
@@ -40,27 +40,71 @@ export function Clients() {
   const [loading, setLoading] = useState(true)
   const [sandbox, setSandbox] = useState(false)
   const [search, setSearch] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [clearing, setClearing] = useState(false)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    let active = true
-    ;(async () => {
-      try {
-        const res = await api<{ records: ClientRecord[] }>('/admin/clients')
-        if (!active) return
-        setRecords(res.records)
-        setSandbox(false)
-      } catch {
-        if (!active) return
-        setRecords(getMockClients())
-        setSandbox(true)
-      } finally {
-        if (active) setLoading(false)
-      }
-    })()
-    return () => {
-      active = false
+  const load = useCallback(async (initial = false) => {
+    if (initial) setLoading(true)
+    try {
+      const res = await api<{ records: ClientRecord[] }>('/admin/clients')
+      setRecords(normalizeClientRecords(res.records))
+      setSandbox(false)
+    } catch {
+      setRecords(normalizeClientRecords(getMockClients()))
+      setSandbox(true)
+    } finally {
+      setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    void load(true)
+  }, [load])
+
+  async function handleDelete(clientId: string, name: string) {
+    if (!confirm(`Delete ${name} and all linked records (payment, assessment, plan)? This cannot be undone.`)) {
+      return
+    }
+    setError('')
+    setDeletingId(clientId)
+    try {
+      if (sandbox) {
+        setRecords((prev) => prev.filter((r) => r.client.clientId !== clientId))
+        return
+      }
+      await api(`/admin/clients/${clientId}`, { method: 'DELETE' })
+      await load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not delete this client.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  async function handleClearAll() {
+    if (!confirm('Delete ALL clients and linked records (payments, assessments, plans)? This cannot be undone.')) {
+      return
+    }
+    if (!confirm('Second confirm: permanently clear the ENTIRE client registry?')) return
+    setError('')
+    setClearing(true)
+    try {
+      if (sandbox) {
+        setRecords([])
+        return
+      }
+      await api('/admin/clients', {
+        method: 'DELETE',
+        body: JSON.stringify({ confirm: 'DELETE' }),
+      })
+      await load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not clear client data.')
+    } finally {
+      setClearing(false)
+    }
+  }
 
   const filtered = useMemo(() => {
     if (!search.trim()) return records
@@ -82,7 +126,23 @@ export function Clients() {
           <h2>Client Registry</h2>
           <p className="muted">Sorted by payment confirmation and pending assessments.</p>
         </div>
+        {!loading && records.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            disabled={clearing}
+            onClick={() => void handleClearAll()}
+          >
+            {clearing ? 'Clearing…' : 'Clear all data'}
+          </button>
+        )}
       </div>
+
+      {error && (
+        <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+          {error}
+        </div>
+      )}
 
       {sandbox && (
         <div className="alert alert-info" style={{ marginBottom: 20 }}>
@@ -141,9 +201,19 @@ export function Clients() {
                   <strong>{r.client.fullName}</strong>
                   <div className="muted small">{r.client.email}</div>
                 </div>
-                <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
-                  Build plan
-                </Link>
+                <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+                  <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
+                    Build plan
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    disabled={deletingId === r.client.clientId}
+                    onClick={() => void handleDelete(r.client.clientId, r.client.fullName)}
+                  >
+                    {deletingId === r.client.clientId ? 'Deleting…' : 'Delete'}
+                  </button>
+                </div>
               </div>
               <div className="client-meta">
                 {r.transaction ? (

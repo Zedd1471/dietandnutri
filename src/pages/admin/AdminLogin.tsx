@@ -7,7 +7,7 @@ import { Card, Field, Input } from '../../components/ui'
 export function AdminLogin() {
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/admin/clients'
+  const from = (location.state as { from?: string } | null)?.from ?? '/admin/overview'
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState<'idle' | 'verifying' | 'success'>('idle')

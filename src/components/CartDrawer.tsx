@@ -1,4 +1,5 @@
 import { useCart } from '../lib/CartContext'
+import { Sparkles } from './Sparkles'
 
 interface CartDrawerProps {
   open: boolean
@@ -75,6 +76,7 @@ export function CartDrawer({ open, onClose, onCheckout }: CartDrawerProps) {
                 <span className="cart-total-amount">₦{getTotal().toLocaleString()}</span>
               </div>
               <button type="button" className="btn btn-primary btn-block" onClick={onCheckout}>
+                <Sparkles />
                 Proceed to Checkout
               </button>
             </div>

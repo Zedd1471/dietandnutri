@@ -27,6 +27,21 @@ function toSchedule(map: unknown): Record<string, Record<string, string>> {
 export const adminRouter = Router()
 adminRouter.use(requireAuth)
 
+async function deleteClientCascade(clientId: string) {
+  const [transactions, assessments, plans, client] = await Promise.all([
+    TransactionModel.deleteMany({ clientId }),
+    AssessmentModel.deleteMany({ clientId }),
+    PlanModel.deleteMany({ clientId }),
+    ClientModel.deleteOne({ clientId }),
+  ])
+  return {
+    clients: client.deletedCount,
+    transactions: transactions.deletedCount,
+    assessments: assessments.deletedCount,
+    plans: plans.deletedCount,
+  }
+}
+
 adminRouter.get('/clients', async (_req, res, next) => {
   try {
     if (!hasMongo) {
@@ -243,6 +258,63 @@ adminRouter.put('/clients/:id/plan', async (req, res, next) => {
       features: plan.features,
       calories: plan.calories,
       directives: plan.directives,
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// DELETE /api/admin/clients/:id — remove one client and linked records
+adminRouter.delete('/clients/:id', async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured (MONGODB_URI).' })
+      return
+    }
+    const client = await ClientModel.findOne({ clientId: req.params.id }).lean()
+    if (!client) {
+      res.status(404).json({ error: 'Client not found' })
+      return
+    }
+    const deleted = await deleteClientCascade(client.clientId)
+    res.json({ ok: true, deleted })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// DELETE /api/admin/clients — clear all client data (requires confirm: "DELETE")
+adminRouter.delete('/clients', async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured (MONGODB_URI).' })
+      return
+    }
+    const confirm = typeof req.body?.confirm === 'string' ? req.body.confirm : ''
+    if (confirm !== 'DELETE') {
+      res.status(400).json({ error: 'Send body { "confirm": "DELETE" } to clear all clients.' })
+      return
+    }
+    const clients = await ClientModel.find().select('clientId').lean()
+    const ids = clients.map((c) => c.clientId)
+    if (ids.length === 0) {
+      res.json({ ok: true, deleted: { clients: 0, transactions: 0, assessments: 0, plans: 0 } })
+      return
+    }
+    const [transactions, assessments, plans, clientResult] = await Promise.all([
+      TransactionModel.deleteMany({ clientId: { $in: ids } }),
+      AssessmentModel.deleteMany({ clientId: { $in: ids } }),
+      PlanModel.deleteMany({ clientId: { $in: ids } }),
+      ClientModel.deleteMany({}),
+    ])
+    res.json({
+      ok: true,
+      deleted: {
+        clients: clientResult.deletedCount,
+        transactions: transactions.deletedCount,
+        assessments: assessments.deletedCount,
+        plans: plans.deletedCount,
+      },
     })
   } catch (err) {
     next(err)

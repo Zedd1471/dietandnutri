@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Reveal } from '../components/motion'
+import { Sparkles } from '../components/Sparkles'
 
 interface OrderItem {
   productId: string
@@ -83,6 +84,7 @@ export function OrderSuccess() {
             We couldn&apos;t verify your payment. Please try again.
           </p>
           <Link to="/store" className="btn btn-primary" style={{ marginTop: 24 }}>
+            <Sparkles />
             Back to Store
           </Link>
         </Reveal>
@@ -129,6 +131,7 @@ export function OrderSuccess() {
           </div>
         )}
         <Link to="/store" className="btn btn-primary" style={{ marginTop: 24 }}>
+          <Sparkles />
           Continue Shopping
         </Link>
       </Reveal>

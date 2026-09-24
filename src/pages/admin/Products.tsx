@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { ProductForm } from '../../components/admin/ProductForm'
 import { Reveal } from '../../components/motion'
+import { Sparkles } from '../../components/Sparkles'
 
 interface Product {
   productId: string
@@ -118,6 +119,7 @@ export function Products() {
         <div className="admin-header">
           <h2>NutriStore</h2>
           <button type="button" className="btn btn-primary" onClick={() => setFormOpen(true)}>
+            <Sparkles />
             + Add Product
           </button>
         </div>

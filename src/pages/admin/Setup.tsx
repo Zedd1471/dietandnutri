@@ -43,7 +43,7 @@ export function Setup() {
     const ok = await loginAsAdmin(code)
     if (ok) {
       setStatus('success')
-      setTimeout(() => navigate('/admin/clients', { replace: true }), 400)
+      setTimeout(() => navigate('/admin/overview', { replace: true }), 400)
     } else {
       setStatus('idle')
       setError('Invalid code. Make sure you scanned the QR code correctly.')
