@@ -73,7 +73,7 @@ function rotateSchedule(offset: number): Schedule {
 }
 
 const TIER_PRICE: Record<string, number> = {
-  essential: 80000,
+    essential: 100,
   plus: 100000,
   clinical: 150000,
 }

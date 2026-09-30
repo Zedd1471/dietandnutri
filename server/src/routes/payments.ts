@@ -36,7 +36,7 @@ paymentsRouter.post('/initialize', async (req, res, next) => {
       return
     }
     const { email, fullName, phone, plan } = parsed.data
-    const planDef = { essential: 80000, plus: 100000, clinical: 150000 }[plan]
+    const planDef = { essential: 100, plus: 100000, clinical: 150000 }[plan]
     const reference = `PSK-${randomUUID().slice(0, 16).toUpperCase()}`
     const clientId = `c-${randomUUID().slice(0, 12)}`
 

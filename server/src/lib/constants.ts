@@ -44,7 +44,7 @@ export const MEAL_LABELS: Record<MealType, string> = {
 }
 
 export const PLANS = [
-  { id: 'essential', name: 'Essential', price: 25000 },
+  { id: 'essential', name: 'Essential', price: 100 },
   { id: 'plus', name: 'NutriPlus', price: 45000 },
   { id: 'clinical', name: 'Clinical Care', price: 80000 },
 ] as const
