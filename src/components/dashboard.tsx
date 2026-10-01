@@ -1,29 +1,80 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import type {
   ActivityClient,
   ActivityOrder,
   ActivityPayment,
   BmiBand,
   DashboardKpi,
-  FollowUpPulse,
   OrderStatusSlice,
   TierSlice,
   WeekPoint,
 } from '../lib/dashboardStats'
+import type { ClientRecord } from '../lib/store'
+import {
+  followUpDaysLabel,
+  formatFollowUpDate,
+  type FollowUpClient,
+} from '../lib/followUps'
+import type { IconProps } from './icons'
+import {
+  CalendarIcon,
+  ClipboardIcon,
+  ClientsIcon,
+  LayersIcon,
+  OrdersIcon,
+  StoreIcon,
+  SuccessIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+  WalletIcon,
+} from './icons'
 
 /* ---------- KPI plate ---------- */
 
+const KPI_ICON: Record<string, ComponentType<IconProps>> = {
+  clients: ClientsIcon,
+  revenue: WalletIcon,
+  assessments: ClipboardIcon,
+  success: SuccessIcon,
+  followups: CalendarIcon,
+  plans: LayersIcon,
+  'store-revenue': StoreIcon,
+  'store-orders': OrdersIcon,
+}
+
 export function KpiPlate({ kpi }: { kpi: DashboardKpi }) {
+  const KpiIcon = KPI_ICON[kpi.id]
+  const trend = kpi.trend
   return (
     <article
-      className={`kpi-plate${kpi.wide ? ' kpi-plate-wide' : ''}`}
+      className="kpi-plate"
       data-tone={kpi.tone}
       aria-label={`${kpi.label}: ${kpi.value}`}
     >
+      <div className="kpi-top">
+        <span className="kpi-icon" aria-hidden="true">
+          {KpiIcon ? <KpiIcon size={15} /> : null}
+        </span>
+        <span className="kpi-label">{kpi.label}</span>
+        {trend && (
+          <span
+            className="kpi-trend"
+            data-dir={trend.dir}
+            title={
+              trend.dir === 'flat'
+                ? 'No change vs previous week'
+                : `${trend.dir === 'up' ? 'Up' : 'Down'} ${trend.pct}% vs previous week`
+            }
+          >
+            {trend.dir === 'up' && <TrendUpIcon size={12} />}
+            {trend.dir === 'down' && <TrendDownIcon size={12} />}
+            {trend.pct}%
+          </span>
+        )}
+      </div>
       <div className="kpi-value">{kpi.value}</div>
-      <div className="kpi-label">{kpi.label}</div>
       <div className="kpi-context">{kpi.context}</div>
-      <span className="kpi-rule" aria-hidden="true" />
     </article>
   )
 }
@@ -78,6 +129,9 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
   const maxSignups = Math.max(...weeks.map((w) => w.signups), 1)
   const step = weeks.length > 1 ? innerW / (weeks.length - 1) : innerW
   const barW = Math.min(22, step * 0.42)
+  const lastIndex = weeks.length - 1
+  const totalSignups = weeks.reduce((s, w) => s + w.signups, 0)
+  const totalRevenue = weeks.reduce((s, w) => s + w.revenue, 0)
 
   const x = (i: number) => PAD.l + i * step
   const yRev = (v: number) => PAD.t + innerH - (v / maxRevenue) * innerH
@@ -90,15 +144,26 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
   const fmtNairaTick = (v: number) => {
     if (v === 0) return '0'
     if (v >= 1_000_000) return `₦${(v / 1_000_000).toFixed(v % 1_000_000 === 0 ? 0 : 1)}M`
-    return `₦${Math.round(v / 1000)}k`
+    if (v >= 10_000) return `₦${Math.round(v / 1000)}k`
+    return `₦${Math.round(v).toLocaleString('en-NG')}`
   }
 
   return (
     <div className="chart-well">
+      <div className="chart-note">
+        <span>
+          <b>{totalSignups}</b> signup{totalSignups === 1 ? '' : 's'}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>
+          <b>₦{totalRevenue.toLocaleString()}</b> confirmed
+        </span>
+        <span className="chart-note-now">current week highlighted</span>
+      </div>
       <svg
         viewBox={`0 0 ${TREND_W} ${TREND_H}`}
         role="img"
-        aria-label="Weekly client signups and confirmed revenue over the last 8 weeks"
+        aria-label={`Weekly client signups and confirmed revenue over the last ${weeks.length} weeks`}
       >
         <defs>
           <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
@@ -124,13 +189,13 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
           return (
             <rect
               key={`bar-${w.label}`}
+              className={i === lastIndex ? 'trend-bar trend-bar-now' : 'trend-bar'}
               x={x(i) - barW / 2}
               y={PAD.t + innerH - h}
               width={barW}
               height={Math.max(h, 2)}
               rx={4}
-              fill="var(--dash-seg-1)"
-              opacity={0.55}
+              opacity={i === lastIndex ? 1 : 0.55}
             >
               <title>{`${w.label}: ${w.signups} signups`}</title>
             </rect>
@@ -141,7 +206,7 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
         <polyline className="trend-line" points={linePts} />
 
         {weeks.map((w, i) => (
-          <g key={`dot-${w.label}`}>
+          <g key={`dot-${w.label}`} className={i === lastIndex ? 'trend-dot-g trend-dot-now' : 'trend-dot-g'}>
             <circle className="trend-dot-halo" cx={x(i)} cy={yRev(w.revenue)} r={7} />
             <circle className="trend-dot" cx={x(i)} cy={yRev(w.revenue)} r={3.5}>
               <title>{`${w.label}: ₦${w.revenue.toLocaleString()} confirmed`}</title>
@@ -208,15 +273,21 @@ export function TierSplit({ tiers }: { tiers: TierSlice[] }) {
           ),
         )}
       </div>
-      <ul className="tier-legend">
+      <ul className="tier-tiles">
         {tiers.map((t) => (
-          <li key={t.id}>
-            <span className="sw" data-tier={t.id} aria-hidden="true" />
-            {t.label}
+          <li key={t.id} data-tier={t.id}>
+            <span className="tier-tile-label">
+              <i className="sw" aria-hidden="true" />
+              {t.label}
+            </span>
             <strong>{t.count}</strong>
+            <span className="tier-tile-share">{Math.round((t.count / total) * 100)}%</span>
           </li>
         ))}
       </ul>
+      <p className="chart-desc">
+        {total} active client{total === 1 ? '' : 's'} by assigned plan tier.
+      </p>
     </>
   )
 }
@@ -273,49 +344,85 @@ export function OrderStatusBars({ statuses }: { statuses: OrderStatusSlice[] }) 
   )
 }
 
-/* ---------- Follow-up pulse ---------- */
+/* ---------- Intake queue: clients still missing a plan ---------- */
 
-export function FollowPulse({ pulse }: { pulse: FollowUpPulse }) {
-  const hasAny = pulse.overdue + pulse.due + pulse.upcoming > 0
+export function IntakeQueue({ clients }: { clients: ClientRecord[] }) {
+  if (clients.length === 0) {
+    return <p className="dash-empty">Every active client has a plan built.</p>
+  }
   return (
-    <>
-      <div
-        className="pulse-bar"
-        role="img"
-        aria-label={
-          hasAny
-            ? `${pulse.overdue} overdue, ${pulse.due} due soon, ${pulse.upcoming} upcoming`
-            : 'No open follow-ups'
-        }
-      >
-        {hasAny ? (
-          <>
-            <div className="pulse-seg" data-state="overdue" style={{ flex: `${Math.max(pulse.overdue, 0.001)} 1 0%` }} />
-            <div className="pulse-seg" data-state="due" style={{ flex: `${Math.max(pulse.due, 0.001)} 1 0%` }} />
-            <div className="pulse-seg" data-state="upcoming" style={{ flex: `${Math.max(pulse.upcoming, 0.001)} 1 0%` }} />
-          </>
-        ) : null}
-      </div>
-      <div className="pulse-counts">
-        <div className="pulse-count" data-state="overdue">
-          <b>{pulse.overdue}</b>
-          <span>Overdue</span>
-        </div>
-        <div className="pulse-count" data-state="due">
-          <b>{pulse.due}</b>
-          <span>Due soon</span>
-        </div>
-        <div className="pulse-count" data-state="upcoming">
-          <b>{pulse.upcoming}</b>
-          <span>Upcoming</span>
-        </div>
-      </div>
-      <p className="chart-desc" style={{ marginTop: 0 }}>
-        {pulse.overdue > 0
-          ? `${pulse.overdue} of ${pulse.total} open follow-ups are past their date.`
-          : `No overdue follow-ups across ${pulse.total} open items.`}
-      </p>
-    </>
+    <ul className="activity-list intake-list">
+      {clients.map((r) => (
+        <li className="activity-row" key={r.client.clientId}>
+          <span className="activity-avatar" aria-hidden="true">
+            {r.client.fullName.charAt(0)}
+          </span>
+          <div className="activity-body">
+            <span className="activity-name">{r.client.fullName}</span>
+            <span className="activity-meta">
+              {r.assessment?.completed ? 'Assessment done' : 'Awaiting assessment'} ·{' '}
+              {r.transaction?.status === 'success' ? 'Paid' : 'Unpaid'}
+            </span>
+          </div>
+          <span className="intake-actions">
+            <Link to={`/admin/build/${r.client.clientId}`} className="dash-link">
+              Build plan
+            </Link>
+            <Link
+              to={`/admin/clients?q=${encodeURIComponent(r.client.fullName)}`}
+              className="dash-link dash-link-quiet"
+            >
+              Open
+            </Link>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------- Follow-up agenda: real list, urgency first ---------- */
+
+const FOLLOW_STATUS_ORDER: Record<FollowUpClient['status'], number> = {
+  overdue: 0,
+  due: 1,
+  upcoming: 2,
+}
+
+export function FollowAgenda({ items, max = 5 }: { items: FollowUpClient[]; max?: number }) {
+  const sorted = [...items]
+    .sort(
+      (a, b) =>
+        FOLLOW_STATUS_ORDER[a.status] - FOLLOW_STATUS_ORDER[b.status] ||
+        a.daysUntilFollowUp - b.daysUntilFollowUp,
+    )
+    .slice(0, max)
+  if (sorted.length === 0) {
+    return <p className="dash-empty">No open follow-ups — everyone is on schedule.</p>
+  }
+  return (
+    <ul className="activity-list agenda-list">
+      {sorted.map((f) => (
+        <li className="activity-row" key={f.clientId}>
+          <span className="activity-avatar" aria-hidden="true">
+            {f.fullName.charAt(0)}
+          </span>
+          <div className="activity-body">
+            <span className="activity-name">{f.fullName}</span>
+            <span className="activity-meta">
+              <span className="agenda-dot" data-status={f.status} aria-hidden="true" />
+              {followUpDaysLabel(f.daysUntilFollowUp)} · {formatFollowUpDate(f.nextFollowUp)}
+            </span>
+          </div>
+          <Link
+            to={`/admin/clients?q=${encodeURIComponent(f.fullName)}`}
+            className="dash-link"
+          >
+            Open
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 

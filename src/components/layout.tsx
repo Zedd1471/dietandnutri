@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { logoutAdmin } from '../lib/auth'
+import { getToken, logoutAdmin } from '../lib/auth'
+import { isApiAvailable, api } from '../lib/api'
+import { followUpDaysLabel, type FollowUpClient } from '../lib/followUps'
 import { useCart } from '../lib/CartContext'
 import { AnimatedOutlet } from './motion'
 import { ThemeToggle } from './ThemeToggle'
 import { CartDrawer } from './CartDrawer'
 import { StoreCheckout } from './StoreCheckout'
 import { FloatingDock, AboutIcon, PlansIcon, ContactIcon, StoreIcon, type DockItem } from './FloatingDock'
+import {
+  BellIcon,
+  ClientsIcon,
+  FollowIcon,
+  LogOutIcon,
+  OrdersIcon,
+  OverviewIcon,
+  SearchIcon,
+  SettingsIcon,
+  StoreIcon as SideStoreIcon,
+} from './icons'
 import brandLogo from '../assets/DN logo.png'
 import shoppingBagImg from '../assets/shopping-bag.png'
 import cartImg from '../assets/cart.png'
@@ -133,61 +146,234 @@ export function PublicLayout() {
   )
 }
 
+const ADMIN_NAV = [
+  { to: '/admin/overview', label: 'Overview', Icon: OverviewIcon },
+  { to: '/admin/clients', label: 'Client Registry', Icon: ClientsIcon },
+  { to: '/admin/follow-up', label: 'Follow-ups', Icon: FollowIcon },
+  { to: '/admin/store', label: 'NutriStore', Icon: SideStoreIcon },
+  { to: '/admin/orders', label: 'Orders', Icon: OrdersIcon },
+  { to: '/admin/settings', label: 'Settings', Icon: SettingsIcon },
+] as const
+
+function readAdminProfile(): { name: string; email: string } {
+  try {
+    const token = getToken()
+    if (!token) return { name: 'Admin', email: '' }
+    const payload = JSON.parse(atob(token.split('.')[1])) as { name?: string; email?: string }
+    return { name: payload.name || 'Admin', email: payload.email || '' }
+  } catch {
+    return { name: 'Admin', email: '' }
+  }
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'A'
+  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase()
+}
+
+const FOLLOW_STATUS_ORDER: Record<FollowUpClient['status'], number> = {
+  overdue: 0,
+  due: 1,
+  upcoming: 2,
+}
+
 export function AdminLayout() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const profile = useMemo(readAdminProfile, [])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [online, setOnline] = useState<boolean | null>(null)
+  const [followUps, setFollowUps] = useState<FollowUpClient[]>([])
+  const [bellOpen, setBellOpen] = useState(false)
+  const bellRef = useRef<HTMLDivElement>(null)
+
+  const dateLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+    [],
+  )
+
+  useEffect(() => {
+    let active = true
+    void isApiAvailable().then((ok) => {
+      if (active) setOnline(ok)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const loadFollowUps = useCallback(async () => {
+    try {
+      const res = await api<{ followUps: FollowUpClient[] }>('/admin/follow-ups')
+      setFollowUps(res.followUps ?? [])
+    } catch {
+      setFollowUps([])
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadFollowUps()
+  }, [loadFollowUps])
+
+  useEffect(() => {
+    setBellOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!bellOpen) return
+    function onPointerDown(e: PointerEvent) {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setBellOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [bellOpen])
+
+  const openCount = followUps.filter((f) => f.status !== 'upcoming').length
+  const bellItems = [...followUps]
+    .sort(
+      (a, b) =>
+        FOLLOW_STATUS_ORDER[a.status] - FOLLOW_STATUS_ORDER[b.status] ||
+        a.daysUntilFollowUp - b.daysUntilFollowUp,
+    )
+    .slice(0, 5)
 
   function handleLogout() {
     logoutAdmin()
     navigate('/admin', { replace: true })
   }
 
+  function handleSearch(e: FormEvent) {
+    e.preventDefault()
+    const term = searchTerm.trim()
+    navigate(term ? `/admin/clients?q=${encodeURIComponent(term)}` : '/admin/clients')
+  }
+
+  function toggleBell() {
+    setBellOpen((open) => {
+      if (!open) void loadFollowUps()
+      return !open
+    })
+  }
+
   return (
     <div className="admin-shell">
       <aside className="sidebar">
         <Brand />
-        <NavLink
-          to="/admin/overview"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          Overview
-        </NavLink>
-        <NavLink
-          to="/admin/clients"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          Client Registry
-        </NavLink>
-        <NavLink
-          to="/admin/follow-up"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          Follow-ups
-        </NavLink>
-        <NavLink
-          to="/admin/store"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          NutriStore
-        </NavLink>
-        <NavLink
-          to="/admin/orders"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          Orders
-        </NavLink>
-        <NavLink
-          to="/admin/settings"
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          Settings
-        </NavLink>
+        <p className="sidebar-label" aria-hidden="true">
+          Clinic
+        </p>
+        <nav className="sidebar-nav" aria-label="Admin sections">
+          {ADMIN_NAV.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) => (isActive ? 'active' : '')}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
         <button type="button" className="btn btn-ghost" onClick={handleLogout}>
+          <LogOutIcon size={16} />
           Sign out
         </button>
       </aside>
-      <main className="admin-main">
-        <AnimatedOutlet />
-      </main>
+      <div className="admin-body">
+        <header className="admin-topbar">
+          <form className="topbar-search" role="search" onSubmit={handleSearch}>
+            <SearchIcon size={16} className="topbar-search-icon" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search clients…"
+              aria-label="Search clients by name or email"
+            />
+          </form>
+          <div className="topbar-spacer" />
+          <span
+            className={`topbar-pill${online ? ' is-live' : ''}`}
+            data-state={online === null ? 'checking' : online ? 'live' : 'sandbox'}
+          >
+            {online === null ? 'Checking…' : online ? 'Live' : 'Sandbox'}
+          </span>
+          <time className="topbar-date">{dateLabel}</time>
+          <div className="topbar-bell" ref={bellRef}>
+            <button
+              type="button"
+              className="topbar-icon-btn"
+              aria-label={
+                openCount > 0
+                  ? `Reminders: ${openCount} follow-up${openCount === 1 ? '' : 's'} need attention`
+                  : 'Reminders: no urgent follow-ups'
+              }
+              aria-expanded={bellOpen}
+              onClick={toggleBell}
+            >
+              <BellIcon size={18} />
+              {openCount > 0 && (
+                <span className="topbar-badge" aria-hidden="true">
+                  {openCount > 9 ? '9+' : openCount}
+                </span>
+              )}
+            </button>
+            {bellOpen && (
+              <div className="bell-pop" role="region" aria-label="Follow-up reminders">
+                <div className="bell-pop-head">
+                  <b>Follow-ups</b>
+                  <Link to="/admin/follow-up" className="dash-link">
+                    View all
+                  </Link>
+                </div>
+                {bellItems.length === 0 ? (
+                  <p className="bell-pop-empty">No open follow-ups right now.</p>
+                ) : (
+                  <ul className="bell-pop-list">
+                    {bellItems.map((f) => (
+                      <li key={f.clientId} data-status={f.status}>
+                        <span className="activity-avatar" aria-hidden="true">
+                          {f.fullName.charAt(0)}
+                        </span>
+                        <span className="bell-pop-body">
+                          <b>{f.fullName}</b>
+                          <small>{followUpDaysLabel(f.daysUntilFollowUp)}</small>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="topbar-profile">
+            <span className="topbar-avatar" aria-hidden="true">
+              {initialsOf(profile.name)}
+            </span>
+            <span className="topbar-who">
+              <b>{profile.name}</b>
+              <small>{profile.email}</small>
+            </span>
+          </div>
+        </header>
+        <main className="admin-main">
+          <AnimatedOutlet />
+        </main>
+      </div>
       <div className="theme-toggle-floating">
         <ThemeToggle />
       </div>

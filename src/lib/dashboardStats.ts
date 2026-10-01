@@ -4,12 +4,18 @@ import type { OrderStatus, StoreOrder, TransactionStatus } from './types'
 
 export type KpiTone = 'neutral' | 'good' | 'warn' | 'bad'
 
+export interface KpiTrend {
+  dir: 'up' | 'down' | 'flat'
+  pct: number
+}
+
 export interface DashboardKpi {
   id: string
   label: string
   value: string
   context: string
   tone: KpiTone
+  trend?: KpiTrend
   wide?: boolean
 }
 
@@ -98,7 +104,7 @@ export interface DashboardSnapshot {
 }
 
 const WEEK_MS = 7 * 86_400_000
-const WEEKS = 8
+const DEFAULT_WEEKS = 8
 
 function formatNaira(n: number): string {
   if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
@@ -141,10 +147,11 @@ function bmiBand(bmi: number): BmiBand['id'] {
   return 'obese'
 }
 
-function buildWeekly(records: ClientRecord[]): WeekPoint[] {
+function buildWeekly(records: ClientRecord[], weeks: number): WeekPoint[] {
+  const span = Math.max(1, Math.min(24, Math.round(weeks)))
   const now = Date.now()
   const buckets: WeekPoint[] = []
-  for (let i = WEEKS - 1; i >= 0; i--) {
+  for (let i = span - 1; i >= 0; i--) {
     const start = now - (i + 1) * WEEK_MS
     const end = now - i * WEEK_MS
     let signups = 0
@@ -171,9 +178,21 @@ function stageOf(r: ClientRecord): ActivityClient['stage'] {
   return 'new'
 }
 
+function trendOf(weekly: WeekPoint[], pick: (w: WeekPoint) => number): KpiTrend | undefined {
+  if (weekly.length < 2) return undefined
+  const last = pick(weekly[weekly.length - 1])
+  const prev = pick(weekly[weekly.length - 2])
+  if (prev === 0) {
+    return last > 0 ? { dir: 'up', pct: 100 } : { dir: 'flat', pct: 0 }
+  }
+  const pct = Math.round(((last - prev) / prev) * 100)
+  return { dir: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat', pct: Math.abs(pct) }
+}
+
 export function buildDashboardSnapshot(
   input: ClientRecord[],
   ordersInput: StoreOrder[] = [],
+  weeks: number = DEFAULT_WEEKS,
 ): DashboardSnapshot {
   const records = Array.isArray(input) ? input : []
   const orders = Array.isArray(ordersInput) ? ordersInput : []
@@ -211,6 +230,8 @@ export function buildDashboardSnapshot(
     failed: failedOrders,
   }
 
+  const weekly = buildWeekly(records, weeks)
+
   const kpis: DashboardKpi[] = [
     {
       id: 'clients',
@@ -218,6 +239,7 @@ export function buildDashboardSnapshot(
       value: String(records.length),
       context: `${plans.length} with a plan`,
       tone: 'neutral',
+      trend: trendOf(weekly, (w) => w.signups),
     },
     {
       id: 'revenue',
@@ -225,6 +247,7 @@ export function buildDashboardSnapshot(
       value: formatNaira(revenue),
       context: `${paid.length} payments`,
       tone: 'good',
+      trend: trendOf(weekly, (w) => w.revenue),
     },
     {
       id: 'assessments',
@@ -359,7 +382,7 @@ export function buildDashboardSnapshot(
 
   return {
     kpis,
-    weekly: buildWeekly(records),
+    weekly,
     tiers,
     bmiBands,
     followUp: pulse,

@@ -22,8 +22,10 @@ export function getFollowUpStatus(days: number): 'upcoming' | 'due' | 'overdue' 
   return 'upcoming'
 }
 
-export function formatFollowUpDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+export function formatFollowUpDate(d: Date | string | number): string {
+  const date = d instanceof Date ? d : new Date(d)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function followUpDaysLabel(days: number): string {

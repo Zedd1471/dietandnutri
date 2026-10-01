@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getMockClients, normalizeClientRecords, type ClientRecord } from '../../lib/store'
 import { api, ApiError } from '../../lib/api'
 import { Badge, Card, Input } from '../../components/ui'
@@ -36,13 +36,19 @@ function EmptyState() {
 }
 
 export function Clients() {
+  const [searchParams] = useSearchParams()
   const [records, setRecords] = useState<ClientRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [sandbox, setSandbox] = useState(false)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const q = searchParams.get('q')
+    if (q !== null) setSearch(q)
+  }, [searchParams])
 
   const load = useCallback(async (initial = false) => {
     if (initial) setLoading(true)

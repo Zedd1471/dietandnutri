@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom'
 import { getMockClients, normalizeClientRecords, type ClientRecord } from '../../lib/store'
 import type { StoreOrder } from '../../lib/types'
 import { api } from '../../lib/api'
-import {
-  buildDashboardSnapshot,
-} from '../../lib/dashboardStats'
+import { buildDashboardSnapshot } from '../../lib/dashboardStats'
+import { buildMockFollowUps, type FollowUpClient } from '../../lib/followUps'
+import { downloadCsv } from '../../lib/exportCsv'
 import {
   BmiBars,
   ChartPlate,
   ClientActivity,
-  FollowPulse,
+  FollowAgenda,
+  IntakeQueue,
   KpiPlate,
   OrderActivity,
   OrderStatusBars,
@@ -18,7 +19,11 @@ import {
   TierSplit,
   TrendChart,
 } from '../../components/dashboard'
+import { DownloadIcon } from '../../components/icons'
 import '../../dashboard.css'
+
+const RANGES = [4, 8, 12] as const
+type Range = (typeof RANGES)[number]
 
 function DashboardSkeleton() {
   return (
@@ -39,8 +44,10 @@ function DashboardSkeleton() {
 export function Overview() {
   const [records, setRecords] = useState<ClientRecord[]>([])
   const [orders, setOrders] = useState<StoreOrder[]>([])
+  const [serverFollowUps, setServerFollowUps] = useState<FollowUpClient[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [sandbox, setSandbox] = useState(false)
+  const [range, setRange] = useState<Range>(8)
 
   useEffect(() => {
     let active = true
@@ -60,6 +67,12 @@ export function Overview() {
         if (active) setOrders(orderRes.orders ?? [])
       } catch {
         if (active) setOrders([])
+      }
+      try {
+        const followRes = await api<{ followUps: FollowUpClient[] }>('/admin/follow-ups')
+        if (active) setServerFollowUps(followRes.followUps ?? [])
+      } catch {
+        if (active) setServerFollowUps(null)
       } finally {
         if (active) setLoading(false)
       }
@@ -70,16 +83,47 @@ export function Overview() {
   }, [])
 
   const snapshot = useMemo(
-    () => buildDashboardSnapshot(records, orders),
-    [records, orders],
+    () => buildDashboardSnapshot(records, orders, range),
+    [records, orders, range],
   )
 
-  const period = useMemo(() => {
-    const end = new Date()
-    const start = new Date(Date.now() - 7 * 86_400_000)
+  const followUps = useMemo(
+    () => (serverFollowUps ?? (sandbox ? buildMockFollowUps(records) : [])),
+    [serverFollowUps, sandbox, records],
+  )
+
+  const intakeClients = useMemo(
+    () => records.filter((r) => !r.plan).slice(0, 6),
+    [records],
+  )
+
+  const rangeLabel = useMemo(() => {
     const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    const end = new Date()
+    const start = new Date(Date.now() - range * 7 * 86_400_000)
     return `${fmt(start)} – ${fmt(end)}`
-  }, [])
+  }, [range])
+
+  function handleExport() {
+    const rows: (string | number)[][] = [
+      ['Diet & NutriPlus — clinical overview'],
+      ['Generated', new Date().toLocaleString('en-GB')],
+      ['Range', `${range} weeks (${rangeLabel})`],
+      [],
+      ['Metric', 'Value', 'Context'],
+      ...snapshot.kpis.map((k) => [k.label, k.value, k.context]),
+      [],
+      ['Week', 'Signups', 'Revenue (NGN)'],
+      ...snapshot.weekly.map((w) => [w.label, w.signups, w.revenue]),
+      [],
+      ['Plan tier', 'Clients'],
+      ...snapshot.tiers.map((t) => [t.label, t.count]),
+      [],
+      ['BMI band', 'Clients'],
+      ...snapshot.bmiBands.map((b) => [b.label, b.count]),
+    ]
+    downloadCsv(`nutriplus-overview-${new Date().toISOString().slice(0, 10)}.csv`, rows)
+  }
 
   if (loading) {
     return (
@@ -93,17 +137,31 @@ export function Overview() {
     <div className="dash">
       <header className="dash-head">
         <div>
+          <span className="dash-eyebrow">Dashboard</span>
           <h2>Clinical overview</h2>
           <p className="dash-sub">
             Practice performance across intake, payments, assessments and meal-plan delivery.
           </p>
         </div>
         <div className="dash-head-meta">
-          <span className="dash-pill">{period}</span>
-          <span className="dash-pill">8-week window</span>
-          <span className={`dash-pill${sandbox ? '' : ' dash-pill-live'}`}>
-            {sandbox ? 'Sandbox data' : 'Live data'}
-          </span>
+          <div className="seg-control" role="group" aria-label="Chart date range">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={range === r ? 'active' : ''}
+                aria-pressed={range === r}
+                onClick={() => setRange(r)}
+              >
+                {r}W
+              </button>
+            ))}
+          </div>
+          <span className="dash-pill">{rangeLabel}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleExport}>
+            <DownloadIcon size={15} />
+            Export CSV
+          </button>
         </div>
       </header>
 
@@ -123,12 +181,26 @@ export function Overview() {
       </div>
 
       <div className="dash-grid">
-        <ChartPlate
-          title="Intake & revenue"
-          desc="Weekly signups against confirmed payment value, last 8 weeks."
-        >
-          <TrendChart weeks={snapshot.weekly} />
-        </ChartPlate>
+        <div className="dash-col">
+          <ChartPlate
+            title="Intake & revenue"
+            desc={`Weekly signups against confirmed payment value, last ${range} weeks.`}
+          >
+            <TrendChart weeks={snapshot.weekly} />
+          </ChartPlate>
+
+          <ChartPlate
+            title="Plan intake queue"
+            desc="Clients without a built plan."
+            action={
+              <Link to="/admin/clients" className="dash-link">
+                Registry
+              </Link>
+            }
+          >
+            <IntakeQueue clients={intakeClients} />
+          </ChartPlate>
+        </div>
 
         <div className="dash-col">
           <ChartPlate title="Plan tier mix" desc="How active clients are distributed across tiers.">
@@ -136,27 +208,20 @@ export function Overview() {
           </ChartPlate>
 
           <ChartPlate
-            title="BMI at assessment"
-            desc={`${snapshot.totals.assessments} completed intakes banded by measured BMI.`}
+            title="Follow-up agenda"
+            desc="Next contacts, urgency first."
+            action={
+              <Link to="/admin/follow-up" className="dash-link">
+                Open list
+              </Link>
+            }
           >
-            <BmiBars bands={snapshot.bmiBands} />
+            <FollowAgenda items={followUps} />
           </ChartPlate>
         </div>
       </div>
 
       <div className="dash-grid-bottom">
-        <ChartPlate
-          title="Follow-up pulse"
-          desc="Open follow-ups by urgency."
-          action={
-            <Link to="/admin/follow-up" className="dash-link">
-              Open list
-            </Link>
-          }
-        >
-          <FollowPulse pulse={snapshot.followUp} />
-        </ChartPlate>
-
         <ChartPlate
           title="Recent clients"
           desc="Latest movement in the registry."
@@ -174,6 +239,13 @@ export function Overview() {
           desc="Newest Paystack transactions on file."
         >
           <PaymentActivity items={snapshot.recentPayments} />
+        </ChartPlate>
+
+        <ChartPlate
+          title="BMI at assessment"
+          desc={`${snapshot.totals.assessments} completed intakes banded by measured BMI.`}
+        >
+          <BmiBars bands={snapshot.bmiBands} />
         </ChartPlate>
       </div>
 
