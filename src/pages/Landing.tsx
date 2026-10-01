@@ -34,12 +34,6 @@ export function Landing() {
                 <span className="gradient-text-dark">Live Healthier.</span>
               </h1>
             </HeroEntrance>
-            <HeroEntrance delay={0.28}>
-              <p className="lede">
-                Personalised clinical nutrition plans, designed by a licensed
-                dietitian and delivered as a precise 7-day meal schedule.
-              </p>
-            </HeroEntrance>
             <HeroEntrance delay={0.4}>
               <div className="hero-actions">
                 <Link to="/pricing" className="btn btn-primary btn-lg">
@@ -48,19 +42,6 @@ export function Landing() {
                 <Link to="/about" className="btn btn-lg btn-secondary">
                   Meet your dietitian
                 </Link>
-              </div>
-            </HeroEntrance>
-            <HeroEntrance delay={0.55}>
-              <div className="trust-bar">
-                <span>
-                  <strong>3 meals + snack</strong> daily
-                </span>
-                <span>
-                  <strong>7-day</strong> plan
-                </span>
-                <span>
-                  <strong>Clinician</strong>-reviewed
-                </span>
               </div>
             </HeroEntrance>
           </div>
