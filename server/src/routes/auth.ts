@@ -31,13 +31,23 @@ authRouter.post('/2fa/setup', async (req, res, next) => {
       return
     }
 
-    // Generate new TOTP secret
-    const { secret, uri } = createTotp(clinician.email)
-    clinician.totpSecret = secret
-    await clinician.save()
+    // Never clobber a configured authenticator from the unauthenticated setup
+    // endpoint — that would lock the admin out (and hand the account to anyone
+    // who visits /admin/setup).
+    if (clinician.totpSecret) {
+      res.status(409).json({
+        error: 'Authenticator already configured. Sign in at /admin, or use Regenerate in Settings.',
+      })
+      return
+    }
 
-    // Generate QR code as data URL
+    // Generate QR first so a QR failure cannot persist a secret nobody has.
+    const { secret, uri } = createTotp(clinician.email)
     const qrDataUrl = await QRCode.toDataURL(uri, { width: 256, margin: 2 })
+
+    clinician.totpSecret = secret
+    clinician.pendingTotpSecret = null
+    await clinician.save()
 
     res.json({ qrDataUrl, secret })
   } catch (err) {
@@ -97,7 +107,11 @@ authRouter.post('/login', async (req, res, next) => {
   }
 })
 
-// POST /api/auth/2fa/regenerate — generate new TOTP secret (requires current code)
+// POST /api/auth/2fa/regenerate — start rotating the TOTP secret (requires
+// current code). The new secret is stored as PENDING only: the active secret
+// (and the admin's existing authenticator) keeps working until the new code is
+// confirmed, so refreshing or closing the page before scanning cannot lock
+// the admin out.
 authRouter.post('/2fa/regenerate', requireAuth, async (req, res, next) => {
   try {
     const parsed = regenerateSchema.safeParse(req.body)
@@ -119,10 +133,44 @@ authRouter.post('/2fa/regenerate', requireAuth, async (req, res, next) => {
     }
 
     const { secret, uri } = createTotp(clinician.email)
-    clinician.totpSecret = secret
+    const qrDataUrl = await QRCode.toDataURL(uri, { width: 256, margin: 2 })
+
+    clinician.pendingTotpSecret = secret
     await clinician.save()
 
-    res.json({ uri, secret })
+    res.json({ uri, secret, qrDataUrl })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /api/auth/2fa/regenerate/confirm — activate the pending secret once a
+// code generated from the NEW authenticator is presented.
+authRouter.post('/2fa/regenerate/confirm', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = regenerateSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid code format' })
+      return
+    }
+
+    const clinician = await ClinicianModel.findById(req.clinician!.sub)
+    if (!clinician || !clinician.pendingTotpSecret) {
+      res.status(404).json({ error: 'No pending authenticator. Run Regenerate first.' })
+      return
+    }
+
+    const valid = verifyTotp(clinician.pendingTotpSecret, parsed.data.code)
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid code' })
+      return
+    }
+
+    clinician.totpSecret = clinician.pendingTotpSecret
+    clinician.pendingTotpSecret = null
+    await clinician.save()
+
+    res.json({ ok: true })
   } catch (err) {
     next(err)
   }
@@ -150,6 +198,7 @@ authRouter.post('/2fa/disable', requireAuth, async (req, res, next) => {
     }
 
     clinician.totpSecret = null
+    clinician.pendingTotpSecret = null
     await clinician.save()
 
     res.json({ ok: true })

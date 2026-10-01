@@ -43,7 +43,13 @@ export function logoutAdmin(): void {
   localStorage.removeItem(TOKEN_KEY)
 }
 
-export async function regenerate2FA(code: string): Promise<{ uri: string; secret: string } | null> {
+export interface RegenerateResult {
+  uri: string
+  secret: string
+  qrDataUrl: string
+}
+
+export async function regenerate2FA(code: string): Promise<RegenerateResult | null> {
   try {
     const token = getToken()
     if (!token) return null
@@ -56,11 +62,29 @@ export async function regenerate2FA(code: string): Promise<{ uri: string; secret
       body: JSON.stringify({ code }),
     })
     if (response.ok) {
-      return (await response.json()) as { uri: string; secret: string }
+      return (await response.json()) as RegenerateResult
     }
     return null
   } catch {
     return null
+  }
+}
+
+export async function confirmRegenerate2FA(code: string): Promise<boolean> {
+  try {
+    const token = getToken()
+    if (!token) return false
+    const response = await fetch('/api/auth/2fa/regenerate/confirm', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ code }),
+    })
+    return response.ok
+  } catch {
+    return false
   }
 }
 

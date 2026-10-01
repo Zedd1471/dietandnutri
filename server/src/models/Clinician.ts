@@ -7,6 +7,7 @@ const clinicianSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     totpSecret: { type: String, default: null },
+    pendingTotpSecret: { type: String, default: null },
     role: { type: String, default: 'dietitian' },
   },
   { timestamps: true },

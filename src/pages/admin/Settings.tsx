@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { regenerate2FA, disable2FA } from '../../lib/auth'
+import { regenerate2FA, confirmRegenerate2FA, disable2FA, type RegenerateResult } from '../../lib/auth'
 import { Button, Card, Field, Input } from '../../components/ui'
 
 export function Settings() {
@@ -42,7 +42,10 @@ function SecuritySection() {
 
 function RegenerateForm({ onCancel }: { onCancel: () => void }) {
   const [code, setCode] = useState('')
-  const [result, setResult] = useState<{ uri: string; secret: string } | null>(null)
+  const [result, setResult] = useState<RegenerateResult | null>(null)
+  const [confirmCode, setConfirmCode] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [activated, setActivated] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -59,19 +62,66 @@ function RegenerateForm({ onCancel }: { onCancel: () => void }) {
     }
   }
 
+  async function handleConfirm(e: FormEvent) {
+    e.preventDefault()
+    if (confirming || confirmCode.length !== 6) return
+    setConfirming(true)
+    setError('')
+    const ok = await confirmRegenerate2FA(confirmCode)
+    setConfirming(false)
+    if (ok) {
+      setActivated(true)
+    } else {
+      setError('Invalid code. Use a code from the NEW authenticator (the QR above).')
+    }
+  }
+
+  if (activated) {
+    return (
+      <div>
+        <div className="alert alert-info" style={{ marginBottom: 16 }}>
+          New authenticator activated. Codes from your old authenticator no longer
+          work — you can remove that entry from your app.
+        </div>
+        <Button onClick={onCancel}>Done</Button>
+      </div>
+    )
+  }
+
   if (result) {
     return (
       <div>
         <div className="alert alert-info" style={{ marginBottom: 16 }}>
-          New authenticator configured. Scan this QR code with Google Authenticator:
+          Scan this QR code with Google Authenticator, then enter the new code
+          below to activate it. <strong>Your current authenticator keeps working
+          until you confirm</strong> — if you close this page, nothing changes.
         </div>
         <div style={{ background: '#fff', borderRadius: 8, padding: 16, display: 'inline-block', marginBottom: 16 }}>
-          <img src={result.uri} alt="QR Code" style={{ width: 200, height: 200 }} />
+          <img src={result.qrDataUrl} alt="QR Code" style={{ width: 200, height: 200 }} />
         </div>
         <div style={{ marginTop: 8 }}>
           <p className="muted small">Manual key: <code>{result.secret}</code></p>
         </div>
-        <Button onClick={onCancel} style={{ marginTop: 16 }}>Done</Button>
+        <form onSubmit={handleConfirm}>
+          <Field label="Code from the new authenticator">
+            <Input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="000000"
+              value={confirmCode}
+              onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, ''))}
+              style={{ textAlign: 'center', letterSpacing: '0.3em', fontVariantNumeric: 'tabular-nums' }}
+            />
+          </Field>
+          {error && <div className="alert alert-danger">{error}</div>}
+          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+            <Button type="submit" disabled={confirming || confirmCode.length !== 6}>
+              {confirming ? 'Confirming…' : 'Confirm & Activate'}
+            </Button>
+            <Button variant="ghost" onClick={onCancel} type="button">Cancel</Button>
+          </div>
+        </form>
       </div>
     )
   }
@@ -126,7 +176,8 @@ function DisableForm({ onCancel }: { onCancel: () => void }) {
     return (
       <div>
         <div className="alert alert-info" style={{ marginBottom: 16 }}>
-          2FA has been disabled. You can re-enable it by running the seed script again.
+          2FA has been disabled. You can set it up again by visiting{' '}
+          <code>/admin/setup</code>.
         </div>
         <Button onClick={onCancel}>Done</Button>
       </div>
