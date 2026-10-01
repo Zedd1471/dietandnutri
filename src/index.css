@@ -2499,6 +2499,220 @@ a:hover {
   }
 }
 
+/* ---------- Admin auth screen ---------- */
+
+.admin-auth {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  isolation: isolate;
+}
+
+.admin-auth::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    55% 45% at 50% 38%,
+    color-mix(in srgb, var(--color-primary) 15%, transparent),
+    transparent 72%
+  );
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  animation: fadeSlideIn 320ms var(--ease-out);
+}
+
+.auth-card .card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 32px 28px;
+}
+
+.auth-head {
+  text-align: center;
+}
+
+.auth-logo {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin-inline: auto;
+  border-radius: 14px;
+  object-fit: contain;
+}
+
+.auth-head h1 {
+  font-size: 1.7rem;
+  margin-top: 14px;
+}
+
+.auth-head .muted {
+  margin-top: 6px;
+  font-size: 0.93rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.otp-group {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 10px);
+}
+
+.otp-box {
+  flex: 1 1 0;
+  max-width: 52px;
+  height: 58px;
+  padding: 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: clamp(1.3rem, 4.5vw, 1.55rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-field-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  caret-color: var(--color-primary);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.otp-box:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.otp-box[data-filled='true'] {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-field-bg));
+}
+
+.otp-box:disabled {
+  opacity: 0.7;
+}
+
+.otp-group.is-success .otp-box {
+  opacity: 1;
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-field-bg));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.auth-status-row {
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+}
+
+.auth-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+}
+
+.auth-status-ok {
+  color: var(--color-primary-deep);
+  font-weight: 600;
+}
+
+.bounce-dots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 20px;
+}
+
+.bounce-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  animation: auth-dot-lift 0.9s var(--ease-in-out) infinite;
+}
+
+.bounce-dots i:nth-child(2) {
+  animation-delay: 0.13s;
+}
+
+.bounce-dots i:nth-child(3) {
+  animation-delay: 0.26s;
+}
+
+@keyframes auth-dot-lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-140%);
+  }
+}
+
+.auth-check {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+  animation: auth-check-pop 300ms var(--ease-out) both;
+}
+
+.auth-check svg {
+  width: 13px;
+  height: 13px;
+}
+
+@keyframes auth-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.auth-form .alert {
+  animation: fadeSlideIn 200ms var(--ease-out);
+}
+
+.auth-submit {
+  width: 100%;
+}
+
+.auth-foot {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 420px) {
+  .auth-card .card-inner {
+    padding: 26px 18px;
+  }
+}
+
 /* ---------- Admin polish ---------- */
 
 .sidebar .btn-ghost {
@@ -4879,3 +5093,4 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
