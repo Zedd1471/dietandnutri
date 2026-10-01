@@ -3753,9 +3753,9 @@ a:hover {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(6, 24, 17, 0.6);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(6, 24, 17, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
   z-index: 70;
@@ -3831,6 +3831,106 @@ a:hover {
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
+}
+
+/* --- Checkout modal — solid & crisp (de-glassed) --- */
+
+.checkout-modal {
+  position: relative;
+  background: var(--color-card-grad-2);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow:
+    0 1px 2px rgba(6, 24, 17, 0.06),
+    0 14px 30px -8px rgba(6, 24, 17, 0.22),
+    0 38px 72px -20px rgba(6, 24, 17, 0.45);
+}
+
+[data-theme='dark'] .checkout-modal {
+  background: var(--color-surface-raised);
+  border-color: rgba(74, 222, 128, 0.16);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 14px 30px -8px rgba(0, 0, 0, 0.55),
+    0 38px 72px -20px rgba(0, 0, 0, 0.7);
+}
+
+.checkout-modal .modal-head {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.checkout-modal .modal-head h3 {
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+
+.checkout-modal .modal-head p {
+  display: inline-flex;
+  margin-top: 9px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-deep);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.checkout-note {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.checkout-note > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--color-primary);
+}
+
+.checkout-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-field-bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.checkout-method::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.checkout-modal .checkout-form {
+  margin-top: 0;
+}
+
+.checkout-modal .modal-actions {
+  margin-top: 22px;
 }
 
 .checkout-form {
@@ -4339,7 +4439,7 @@ a:hover {
 /* --- Modals mobile --- */
 @media (max-width: 720px) {
   .modal-overlay {
-    padding: 12px;
+    padding: 12px 12px 0;
     align-items: flex-end;
   }
 
@@ -4354,6 +4454,26 @@ a:hover {
   .checkout-form .form-row {
     flex-direction: column;
     gap: 0;
+  }
+
+  .modal-card.checkout-modal {
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    padding: 30px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .modal-card.checkout-modal::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   }
 }
 

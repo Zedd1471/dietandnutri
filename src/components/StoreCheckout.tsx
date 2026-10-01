@@ -93,7 +93,12 @@ export function StoreCheckout({ open, onClose }: StoreCheckoutProps) {
       open={open}
       onClose={requestClose}
       title="Checkout"
-      subtitle={`${items.length} item${items.length !== 1 ? 's' : ''} — ₦${getTotal().toLocaleString()}`}
+      subtitle={
+        <>
+          {items.length} item{items.length !== 1 ? 's' : ''} —{' '}
+          <strong>₦{getTotal().toLocaleString()}</strong>
+        </>
+      }
       className="store-checkout-modal"
     >
       <div className="checkout-form">
@@ -144,10 +149,30 @@ export function StoreCheckout({ open, onClose }: StoreCheckoutProps) {
           {error}
         </div>
       )}
-      <div className="alert alert-info" style={{ marginTop: 16 }}>
-        Pay securely with Paystack — card, bank transfer, and OPay are all accepted. Your order
-        will be processed after payment confirmation.
-      </div>
+      <p className="checkout-note">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>
+          Pay securely with Paystack. Your order will be processed after payment confirmation.
+        </span>
+      </p>
+      <ul className="checkout-methods">
+        <li className="checkout-method">Card</li>
+        <li className="checkout-method">Bank transfer</li>
+        <li className="checkout-method">OPay</li>
+      </ul>
       <div className="row modal-actions">
         <Button variant="secondary" onClick={requestClose} disabled={processing}>
           Cancel

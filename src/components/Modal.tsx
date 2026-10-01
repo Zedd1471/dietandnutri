@@ -79,7 +79,7 @@ export function Modal({ open, onClose, title, subtitle, className = '', children
         >
           <motion.div
             ref={cardRef}
-            className={`card modal-card ${className}`.trim()}
+            className={`card modal-card checkout-modal ${className}`.trim()}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
