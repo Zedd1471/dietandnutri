@@ -77,7 +77,7 @@ export function CartDrawer({ open, onClose, onCheckout }: CartDrawerProps) {
               </div>
               <button type="button" className="btn btn-primary btn-block" onClick={onCheckout}>
                 <Sparkles />
-                Proceed to Checkout
+                <span className="btn-label">Proceed to Checkout</span>
               </button>
             </div>
           </>

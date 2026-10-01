@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../lib/CartContext'
 import { Button } from '../components/ui'
+import { Modal } from './Modal'
 
 interface StoreCheckoutProps {
+  open: boolean
   onClose: () => void
 }
 
-export function StoreCheckout({ onClose }: StoreCheckoutProps) {
+export function StoreCheckout({ open, onClose }: StoreCheckoutProps) {
   const navigate = useNavigate()
   const { items, getTotal, clearCart } = useCart()
   const [name, setName] = useState('')
@@ -17,13 +19,9 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  function requestClose() {
+    if (!processing) onClose()
+  }
 
   async function handleConfirm() {
     if (!name.trim() || !email.trim()) {
@@ -91,69 +89,73 @@ export function StoreCheckout({ onClose }: StoreCheckoutProps) {
   }
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="card store-checkout-modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Checkout</h3>
-        <p className="muted small" style={{ marginTop: 8 }}>
-          {items.length} item{items.length !== 1 ? 's' : ''} — ₦{getTotal().toLocaleString()}
-        </p>
-
-        <div className="checkout-form">
-          <div className="field">
-            <label className="label">Full Name</label>
-            <input
-              type="text"
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Doe"
-            />
-          </div>
-          <div className="field">
-            <label className="label">Email</label>
-            <input
-              type="email"
-              className="input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="jane@example.com"
-            />
-          </div>
-          <div className="field">
-            <label className="label">Phone (optional)</label>
-            <input
-              type="tel"
-              className="input"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+234 801 234 5678"
-            />
-          </div>
-          <div className="field">
-            <label className="label">Delivery Address</label>
-            <textarea
-              className="textarea"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Street, area, city, state"
-              rows={2}
-            />
-          </div>
+    <Modal
+      open={open}
+      onClose={requestClose}
+      title="Checkout"
+      subtitle={`${items.length} item${items.length !== 1 ? 's' : ''} — ₦${getTotal().toLocaleString()}`}
+      className="store-checkout-modal"
+    >
+      <div className="checkout-form">
+        <div className="field">
+          <label className="label">Full Name</label>
+          <input
+            type="text"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Jane Doe"
+          />
         </div>
-
-        {error && <div className="alert alert-danger" style={{ marginTop: 12 }}>{error}</div>}
-        <div className="alert alert-info" style={{ marginTop: 16 }}>
-          Pay securely with Paystack — card, bank transfer, and OPay are all accepted. Your order will be processed after payment confirmation.
+        <div className="field">
+          <label className="label">Email</label>
+          <input
+            type="email"
+            className="input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="jane@example.com"
+          />
         </div>
-        <div className="row" style={{ marginTop: 20, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onClose} disabled={processing}>
-            Cancel
-          </Button>
-          <Button onClick={handleConfirm} disabled={processing}>
-            {processing ? 'Processing…' : `Pay ₦${getTotal().toLocaleString()}`}
-          </Button>
+        <div className="field">
+          <label className="label">Phone (optional)</label>
+          <input
+            type="tel"
+            className="input"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+234 801 234 5678"
+          />
+        </div>
+        <div className="field">
+          <label className="label">Delivery Address</label>
+          <textarea
+            className="textarea"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Street, area, city, state"
+            rows={2}
+          />
         </div>
       </div>
-    </div>
+
+      {error && (
+        <div className="alert alert-danger" role="alert" style={{ marginTop: 12 }}>
+          {error}
+        </div>
+      )}
+      <div className="alert alert-info" style={{ marginTop: 16 }}>
+        Pay securely with Paystack — card, bank transfer, and OPay are all accepted. Your order
+        will be processed after payment confirmation.
+      </div>
+      <div className="row modal-actions">
+        <Button variant="secondary" onClick={requestClose} disabled={processing}>
+          Cancel
+        </Button>
+        <Button onClick={handleConfirm} disabled={processing}>
+          {processing ? 'Processing…' : `Pay ₦${getTotal().toLocaleString()}`}
+        </Button>
+      </div>
+    </Modal>
   )
 }

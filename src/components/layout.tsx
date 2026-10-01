@@ -128,7 +128,7 @@ export function PublicLayout() {
           onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }}
         />
       )}
-      {checkoutOpen && <StoreCheckout onClose={() => setCheckoutOpen(false)} />}
+      <StoreCheckout open={checkoutOpen} onClose={() => setCheckoutOpen(false)} />
     </>
   )
 }

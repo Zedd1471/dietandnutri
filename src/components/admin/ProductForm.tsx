@@ -72,7 +72,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onCancel}>
-      <div className="card product-form-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="card modal-card product-form-modal" onClick={(e) => e.stopPropagation()}>
         <h3>{initial ? 'Edit Product' : 'Add Product'}</h3>
         <form onSubmit={handleSubmit} className="product-form">
           <div className="field">

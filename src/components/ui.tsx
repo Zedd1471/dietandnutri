@@ -26,7 +26,7 @@ export function Button({
   return (
     <button type={type} className={cls} {...props}>
       {variant === 'primary' && <Sparkles />}
-      {children}
+      <span className="btn-label">{children}</span>
     </button>
   )
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { PLANS } from '../lib/constants'
 import type { PlanTier } from '../lib/types'
 import { Button, Card, TiltCard } from '../components/ui'
+import { Modal } from '../components/Modal'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
 
 interface CheckoutState {
@@ -11,9 +12,11 @@ interface CheckoutState {
 }
 
 function PaystackModal({
+  open,
   plan,
   onClose,
 }: {
+  open: boolean
   plan: PlanTier
   onClose: () => void
 }) {
@@ -22,13 +25,9 @@ function PaystackModal({
   const [initError, setInitError] = useState('')
   const selected = PLANS.find((p) => p.id === plan)!
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  function requestClose() {
+    if (!processing) onClose()
+  }
 
   async function handleConfirm() {
     setInitError('')
@@ -79,46 +78,31 @@ function PaystackModal({
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(6, 24, 17, 0.6)',
-        backdropFilter: 'blur(6px)',
-        display: 'grid',
-        placeItems: 'center',
-        zIndex: 50,
-        padding: 24,
-      }}
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
+    <Modal
+      open={open}
+      onClose={requestClose}
+      title="Checkout"
+      subtitle={`${selected.name} plan — ₦${selected.price.toLocaleString()}`}
     >
-      <div
-        className="card"
-        style={{ maxWidth: 440, width: '100%' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>Checkout</h3>
-        <p className="muted small" style={{ marginTop: 8 }}>
-          {selected.name} plan — ₦{selected.price.toLocaleString()}
-        </p>
-
-        {initError && <div className="alert alert-danger" style={{ marginTop: 12 }}>{initError}</div>}
-        <div className="alert alert-info" style={{ marginTop: 16 }}>
-          Pay securely with Paystack — card, bank transfer, and OPay are all accepted. After payment, you&#8217;ll complete a short assessment to receive your plan.
-          {' '}When the server is not configured, this runs in sandbox mode.
+      {initError && (
+        <div className="alert alert-danger" role="alert" style={{ marginTop: 12 }}>
+          {initError}
         </div>
-        <div className="row" style={{ marginTop: 20, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onClose} disabled={processing}>
-            Cancel
-          </Button>
-          <Button onClick={handleConfirm} disabled={processing}>
-            {processing ? 'Processing…' : `Pay ₦${selected.price.toLocaleString()}`}
-          </Button>
-        </div>
+      )}
+      <div className="alert alert-info" style={{ marginTop: 16 }}>
+        Pay securely with Paystack — card, bank transfer, and OPay are all accepted. After
+        payment, you&#8217;ll complete a short assessment to receive your plan.
+        {import.meta.env.DEV && ' When the server is not configured, this runs in sandbox mode.'}
       </div>
-    </div>
+      <div className="row modal-actions">
+        <Button variant="secondary" onClick={requestClose} disabled={processing}>
+          Cancel
+        </Button>
+        <Button onClick={handleConfirm} disabled={processing}>
+          {processing ? 'Processing…' : `Pay ₦${selected.price.toLocaleString()}`}
+        </Button>
+      </div>
+    </Modal>
   )
 }
 
@@ -179,12 +163,11 @@ export function Pricing() {
         ))}
       </Stagger>
 
-      {checkout.open && (
-        <PaystackModal
-          plan={checkout.plan}
-          onClose={() => setCheckout({ open: false, plan: 'essential' })}
-        />
-      )}
+      <PaystackModal
+        open={checkout.open}
+        plan={checkout.plan}
+        onClose={() => setCheckout({ open: false, plan: 'essential' })}
+      />
     </main>
   )
 }
