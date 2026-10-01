@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { HeroEntrance, Reveal, Stagger, StaggerItem } from '../components/motion'
 import { HeroVisual } from '../components/HeroVisual'
-import { Sparkles } from '../components/Sparkles'
 
 const SERVICES = [
   {
@@ -44,7 +43,6 @@ export function Landing() {
             <HeroEntrance delay={0.4}>
               <div className="hero-actions">
                 <Link to="/pricing" className="btn btn-primary btn-lg">
-                  <Sparkles />
                   Select Your Plan
                 </Link>
                 <Link to="/about" className="btn btn-lg btn-secondary">
@@ -106,7 +104,6 @@ export function Landing() {
               begins building your plan.
             </p>
             <Link to="/pricing" className="btn btn-primary btn-lg">
-              <Sparkles />
               Select Your Plan
             </Link>
           </div>

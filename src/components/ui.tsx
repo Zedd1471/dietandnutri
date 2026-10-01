@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { Sparkles } from './Sparkles'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -25,7 +24,6 @@ export function Button({
   const cls = `btn btn-${variant} ${className}`.trim()
   return (
     <button type={type} className={cls} {...props}>
-      {variant === 'primary' && <Sparkles />}
       <span className="btn-label">{children}</span>
     </button>
   )

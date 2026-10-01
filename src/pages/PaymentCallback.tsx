@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { Button } from '../components/ui'
-import { Sparkles } from '../components/Sparkles'
 import { Reveal } from '../components/motion'
 
 type Status = 'verifying' | 'success' | 'failed'
@@ -82,7 +81,6 @@ export function PaymentCallback() {
                 Redirecting you to your clinical assessment…
               </p>
               <Link to="/intake" className="btn btn-primary">
-                <Sparkles />
                 Continue to assessment
               </Link>
             </>

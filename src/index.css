@@ -803,9 +803,10 @@ a:hover {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons — soft pill, press physics, tap ripple ---------- */
 
 .btn {
+  --btn-ripple: rgba(255, 255, 255, 0.35);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -813,8 +814,10 @@ a:hover {
   font-family: inherit;
   font-size: 0.95rem;
   font-weight: 700;
-  padding: 12px 20px;
-  border-radius: var(--radius-sm);
+  letter-spacing: 0.01em;
+  min-height: 46px;
+  padding: 12px 24px;
+  border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer;
   transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out),
@@ -823,6 +826,8 @@ a:hover {
   color: var(--color-text);
   position: relative;
   overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn-label {
@@ -834,24 +839,27 @@ a:hover {
   gap: 8px;
 }
 
-.btn::after {
+/* Shine sweep — sits behind the label, plays once per desktop hover */
+.btn-primary::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.2) 0%, transparent 60%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 66%
+  );
+  transform: translateX(-135%);
   pointer-events: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover::after {
-    opacity: 1;
+  .btn-primary:hover:not(:disabled)::before {
+    transform: translateX(135%);
+    transition: transform 0.55s var(--ease-out);
   }
-}
-
-.btn:active {
-  transform: translateY(0) scale(0.97);
 }
 
 .btn:disabled {
@@ -860,75 +868,53 @@ a:hover {
   transform: none;
 }
 
+/* Ripple — spawned at the press point by src/lib/ripple.ts */
+.btn-ripple {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  background: var(--btn-ripple);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0.9;
+  animation: btn-ripple 0.55s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes btn-ripple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
 .btn-primary {
-  background: var(--color-primary);
+  background: linear-gradient(135deg, #047857 0%, #066046 100%);
   color: #fff;
-  border-width: 2px;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 rgba(5, 150, 105, 0);
-  overflow: visible;
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(3, 64, 47, 0.3),
+    0 6px 16px -6px rgba(3, 64, 47, 0.45);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) {
-    background: transparent;
-    color: var(--color-primary);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px -8px rgba(5, 150, 105, 0.55), 0 0 16px -6px rgba(5, 150, 105, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 2px 4px rgba(3, 64, 47, 0.24),
+      0 12px 24px -8px rgba(3, 64, 47, 0.5);
   }
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-/* Star burst — DOM sparkles fly out on primary-button hover */
-.btn-primary .sparkles {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.btn-primary .sparkle {
-  position: absolute;
-  z-index: -5;
-  pointer-events: none;
-  transition-property: top, left, z-index, filter;
-  transition-duration: 400ms;
-  transition-timing-function: cubic-bezier(0.05, 0.83, 0.43, 0.96);
-}
-
-.btn-primary .sparkle-star {
-  width: 100%;
-  height: 100%;
-  display: block;
-  fill: var(--color-primary);
-}
-
-[data-theme='dark'] .btn-primary .sparkle-star {
-  fill: #4ade80;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover:not(:disabled) .sparkle {
-    z-index: 2;
-    top: var(--sparkle-to-top);
-    left: var(--sparkle-to-left);
-    filter: drop-shadow(0 0 8px rgba(5, 150, 105, 0.85));
-  }
-
-  .btn-primary:hover:not(:disabled) .sparkle:nth-child(2),
-  .btn-primary:hover:not(:disabled) .sparkle:nth-child(3),
-  .btn-primary:hover:not(:disabled) .sparkle:nth-child(4),
-  .btn-primary:hover:not(:disabled) .sparkle:nth-child(5),
-  .btn-primary:hover:not(:disabled) .sparkle:nth-child(6) {
-    transition-timing-function: cubic-bezier(0.04, 0.4, 0, 1.01);
-  }
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(3, 64, 47, 0.35);
 }
 
 .btn-secondary {
+  --btn-ripple: color-mix(in srgb, var(--color-primary) 20%, transparent);
   background: var(--color-overlay);
   backdrop-filter: blur(6px);
   border-color: var(--color-border);
@@ -938,12 +924,14 @@ a:hover {
 @media (hover: hover) and (pointer: fine) {
   .btn-secondary:hover:not(:disabled) {
     border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-overlay));
     transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 6px 16px -8px rgba(16, 40, 30, 0.35);
   }
 }
 
 .btn-ghost {
+  --btn-ripple: color-mix(in srgb, var(--color-primary) 18%, transparent);
   background: transparent;
   color: var(--color-text);
 }
@@ -951,10 +939,12 @@ a:hover {
 @media (hover: hover) and (pointer: fine) {
   .btn-ghost:hover:not(:disabled) {
     background: var(--color-primary-soft);
+    transform: translateY(-2px);
   }
 }
 
 .btn-danger {
+  --btn-ripple: color-mix(in srgb, var(--color-danger) 24%, transparent);
   background: transparent;
   border-color: var(--color-danger);
   color: var(--color-danger);
@@ -963,9 +953,8 @@ a:hover {
 @media (hover: hover) and (pointer: fine) {
   .btn-danger:hover:not(:disabled) {
     background: color-mix(in srgb, var(--color-danger) 12%, transparent);
-    border-color: var(--color-danger);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--color-danger) 35%, transparent);
   }
 }
 
@@ -974,12 +963,13 @@ a:hover {
 }
 
 .btn-lg {
-  padding: 15px 28px;
-  font-size: 1.05rem;
-  border-radius: 10px;
+  padding: 15px 30px;
+  font-size: 1.04rem;
+  min-height: 54px;
 }
 
 .btn-on-dark {
+  --btn-ripple: color-mix(in srgb, var(--color-primary) 18%, transparent);
   background: rgba(0, 0, 0, 0.08);
   color: var(--color-text);
   border-color: rgba(0, 0, 0, 0.22);
@@ -991,6 +981,12 @@ a:hover {
     border-color: rgba(0, 0, 0, 0.36);
     transform: translateY(-2px);
   }
+}
+
+/* Press must win over every variant's hover lift (same specificity, later source) */
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.08s;
 }
 
 .btn:focus-visible,
@@ -2351,8 +2347,9 @@ a:hover {
 }
 
 .btn-sm {
-  padding: 8px 16px;
-  font-size: 0.82rem;
+  min-height: 36px;
+  padding: 7px 16px;
+  font-size: 0.84rem;
 }
 
 /* ---------- Feature Toggles ---------- */
@@ -2873,21 +2870,31 @@ a:hover {
 }
 
 [data-theme='dark'] .btn-primary {
-  border-color: var(--color-primary);
+  background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+  color: #052e16;
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 6px 16px -6px rgba(74, 222, 128, 0.3);
 }
 
 @media (hover: hover) and (pointer: fine) {
   [data-theme='dark'] .btn-primary:hover:not(:disabled) {
-    color: var(--color-primary);
-    box-shadow: 0 8px 20px -8px rgba(74, 222, 128, 0.5), 0 0 16px -6px rgba(74, 222, 128, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      0 2px 4px rgba(0, 0, 0, 0.35),
+      0 12px 24px -8px rgba(74, 222, 128, 0.4);
   }
 }
 
 [data-theme='dark'] .btn-secondary {
+  --btn-ripple: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
 [data-theme='dark'] .btn-ghost {
+  --btn-ripple: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
@@ -2911,6 +2918,7 @@ a:hover {
 }
 
 [data-theme='dark'] .btn-on-dark {
+  --btn-ripple: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.22);
@@ -2921,6 +2929,11 @@ a:hover {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.36);
   }
+}
+
+[data-theme='dark'] .modal-close,
+[data-theme='dark'] .qty-btn {
+  --btn-ripple: rgba(255, 255, 255, 0.14);
 }
 
 [data-theme='dark'] .bowl img {
@@ -3661,17 +3674,25 @@ a:hover {
 }
 
 .qty-btn {
+  --btn-ripple: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  position: relative;
+  overflow: hidden;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 50%;
   border: 1px solid var(--color-border);
   background: var(--color-field-bg);
   cursor: pointer;
   display: grid;
   place-items: center;
   font-size: 1rem;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, transform 0.16s var(--ease-out);
   color: inherit;
+}
+
+.qty-btn:active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: 0.08s;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3767,6 +3788,9 @@ a:hover {
 }
 
 .modal-close {
+  --btn-ripple: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  position: relative;
+  overflow: hidden;
   flex-shrink: 0;
   width: 34px;
   height: 34px;
@@ -3784,6 +3808,7 @@ a:hover {
 
 .modal-close:active {
   transform: scale(0.9);
+  transition-duration: 0.08s;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3988,8 +4013,9 @@ a:hover {
 }
 
 .btn-sm {
-  padding: 6px 12px;
-  font-size: 0.82rem;
+  min-height: 36px;
+  padding: 7px 16px;
+  font-size: 0.84rem;
 }
 
 .badge {
@@ -4193,14 +4219,15 @@ a:hover {
 /* --- Buttons mobile --- */
 @media (max-width: 720px) {
   .btn {
-    min-height: 44px;
-    font-size: 0.92rem;
-    padding: 11px 18px;
+    min-height: 48px;
+    font-size: 0.95rem;
+    padding: 13px 22px;
   }
 
   .btn-lg {
-    padding: 14px 24px;
+    padding: 16px 28px;
     font-size: 1rem;
+    min-height: 56px;
   }
 
   .btn-block {
@@ -4617,8 +4644,12 @@ a:hover {
   .cart-item-remove,
   .cart-close,
   .nav-toggle {
-    min-height: 44px;
+    min-height: 48px;
     min-width: 44px;
+  }
+
+  .btn-lg {
+    min-height: 56px;
   }
 
   .chip {

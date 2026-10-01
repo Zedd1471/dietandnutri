@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { DIETITIAN } from '../lib/dietitian'
 import { HeroEntrance, Reveal } from '../components/motion'
 import { Card } from '../components/ui'
-import { Sparkles } from '../components/Sparkles'
 import dietitianImg from '../assets/dietitian.jpg'
 
 const firstName = DIETITIAN.name.split(' ')[0]
@@ -40,7 +39,6 @@ export function About() {
             <HeroEntrance delay={0.5}>
               <div className="hero-actions">
                 <a href={`mailto:${DIETITIAN.email}`} className="btn btn-primary btn-lg">
-                  <Sparkles />
                   Email {firstName}
                 </a>
               </div>
@@ -153,7 +151,6 @@ export function About() {
               prepare your personalised 7-day meal plan.
             </p>
             <Link to="/pricing" className="btn btn-primary btn-lg">
-              <Sparkles />
               Select Your Plan
             </Link>
           </div>

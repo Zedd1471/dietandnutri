@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react'
-import { Sparkles } from '../Sparkles'
 
 interface ProductFormData {
   name: string
@@ -148,7 +147,6 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              <Sparkles />
               {submitting ? 'Saving…' : initial ? 'Update Product' : 'Add Product'}
             </button>
           </div>

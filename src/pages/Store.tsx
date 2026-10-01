@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useCart } from '../lib/CartContext'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
-import { Sparkles } from '../components/Sparkles'
 import shoppingBagGif from '../assets/shopping-bag.png'
 
 interface Product {
@@ -45,7 +44,6 @@ function ProductCard({ product }: { product: Product }) {
           <span className="price-current">₦{salePrice.toLocaleString()}</span>
         </div>
         <button type="button" className="btn btn-primary btn-block btn-add-cart" onClick={handleAdd}>
-          <Sparkles />
           {added ? 'Added!' : 'Add to Cart'}
         </button>
       </div>

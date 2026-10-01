@@ -1,6 +1,5 @@
 import { Component, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Sparkles } from './Sparkles'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -39,7 +38,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-              <Sparkles />
               Reload page
             </button>
             <Link to="/" className="btn btn-secondary">

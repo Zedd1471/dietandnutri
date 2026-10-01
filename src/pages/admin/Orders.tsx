@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { StoreOrder } from '../../lib/types'
 import { api, ApiError } from '../../lib/api'
 import { Reveal, Stagger, StaggerItem } from '../../components/motion'
-import { Sparkles } from '../../components/Sparkles'
 
 type Order = StoreOrder
 
@@ -202,7 +201,6 @@ export function Orders() {
                       disabled={actioning === order.orderId}
                       onClick={() => handleFulfill(order.orderId)}
                     >
-                      <Sparkles />
                       {actioning === order.orderId ? 'Updating…' : 'Mark as Fulfilled'}
                     </button>
                   )}
