@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { clearDraft, useDraft } from '../../lib/draft'
 
 interface ProductFormData {
   name: string
@@ -25,16 +26,29 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 export function ProductForm({ initial, categories, onSubmit, onCancel }: ProductFormProps) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [price, setPrice] = useState(initial?.price ?? 0)
-  const [salePercent, setSalePercent] = useState(initial?.salePercent ?? 0)
-  const [category, setCategory] = useState<string>(
+  const draftKey = initial ? `product-form.edit.${initial.productId}` : 'product-form.create'
+  const [name, setName] = useDraft(`${draftKey}.name`, initial?.name ?? '')
+  const [price, setPrice] = useDraft(`${draftKey}.price`, initial?.price ?? 0)
+  const [salePercent, setSalePercent] = useDraft(`${draftKey}.salePercent`, initial?.salePercent ?? 0)
+  const [category, setCategory] = useDraft<string>(
+    `${draftKey}.category`,
     initial?.category ?? categories[0] ?? '',
   )
-  const [image, setImage] = useState(initial?.image ?? '')
+  const [image, setImage] = useDraft(`${draftKey}.image`, initial?.image ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+
+  function clearProductDraft() {
+    for (const field of ['name', 'price', 'salePercent', 'category', 'image']) {
+      clearDraft(`${draftKey}.${field}`)
+    }
+  }
+
+  function handleCancel() {
+    clearProductDraft()
+    onCancel()
+  }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -62,6 +76,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
     setSubmitting(true)
     try {
       await onSubmit({ name: name.trim(), price, salePercent, category, image })
+      clearProductDraft()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed.')
     } finally {
@@ -70,7 +85,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
   }
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onCancel}>
+      <div className="modal-overlay" role="dialog" aria-modal="true" onClick={handleCancel}>
       <div className="card modal-card product-form-modal" onClick={(e) => e.stopPropagation()}>
         <h3>{initial ? 'Edit Product' : 'Add Product'}</h3>
         <form onSubmit={handleSubmit} className="product-form">
@@ -143,7 +158,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
           </div>
           {error && <div className="alert alert-danger">{error}</div>}
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
-            <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={submitting}>
+            <button type="button" className="btn btn-secondary" onClick={handleCancel} disabled={submitting}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>

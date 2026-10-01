@@ -1122,6 +1122,16 @@ a:hover {
   border: 1px solid #b7dfd4;
 }
 
+.draft-restore-notice {
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.draft-restore-notice .btn {
+  flex-shrink: 0;
+}
+
 /* ---------- Badges ---------- */
 
 .badge {

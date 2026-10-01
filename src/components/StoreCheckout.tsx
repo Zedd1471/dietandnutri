@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../lib/CartContext'
+import { useDraft } from '../lib/draft'
 import { Button } from '../components/ui'
 import { Modal } from './Modal'
 
@@ -12,10 +13,10 @@ interface StoreCheckoutProps {
 export function StoreCheckout({ open, onClose }: StoreCheckoutProps) {
   const navigate = useNavigate()
   const { items, getTotal, clearCart } = useCart()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState('')
+  const [name, setName] = useDraft('store-checkout.name', '')
+  const [email, setEmail] = useDraft('store-checkout.email', '')
+  const [phone, setPhone] = useDraft('store-checkout.phone', '')
+  const [address, setAddress] = useDraft('store-checkout.address', '')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
 

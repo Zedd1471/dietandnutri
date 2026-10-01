@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useForm, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -15,11 +15,37 @@ import {
   assessmentSchema,
   type AssessmentInput,
 } from '../lib/schemas/assessment'
+import { clearDraft, loadDraft, sanitizeDraft, saveDraft } from '../lib/draft'
 import { Button, Card, Field, Input, Textarea } from '../components/ui'
 import { Reveal } from '../components/motion'
 import type { UseFormRegisterReturn } from 'react-hook-form'
 
 type Step = 'details' | 'medical' | 'dietary' | 'review'
+
+const DRAFT_KEY = 'intake'
+
+interface IntakeDraft {
+  values: Record<string, unknown>
+  step: Step
+}
+
+const INTAKE_DEFAULTS: DefaultValues<AssessmentInput> = {
+  fullName: '',
+  email: '',
+  phone: '',
+  height_cm: undefined,
+  weight_kg: undefined,
+  gender: undefined,
+  medicalConditions: [],
+  otherCondition: '',
+  systolicBp: null,
+  diastolicBp: null,
+  allergies: [],
+  otherAllergy: '',
+  aversions: '',
+  preferredProteins: [],
+  otherProtein: '',
+}
 
 const STEPS: { id: Step; label: string }[] = [
   { id: 'details', label: 'Anthropometrics' },
@@ -86,8 +112,16 @@ function OtherField({
 
 export function Intake() {
   const navigate = useNavigate()
-  const [step, setStep] = useState<Step>('details')
+  const draft = useMemo(() => loadDraft<IntakeDraft>(DRAFT_KEY), [])
+  const [step, setStep] = useState<Step>(draft?.step ?? 'details')
+  const [showRestored, setShowRestored] = useState(() => draft !== null)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const stepRef = useRef(step)
+  const lastSavedStep = useRef(step)
+
+  useEffect(() => {
+    stepRef.current = step
+  }, [step])
 
   const {
     register,
@@ -95,28 +129,37 @@ export function Intake() {
     watch,
     setValue,
     trigger,
+    getValues,
     formState: { errors },
   } = useForm<AssessmentInput>({
     resolver: zodResolver(assessmentSchema),
     mode: 'onChange',
     defaultValues: {
-      fullName: '',
-      email: '',
-      phone: '',
-      height_cm: undefined,
-      weight_kg: undefined,
-      gender: undefined,
-      medicalConditions: [],
-      otherCondition: '',
-      systolicBp: null,
-      diastolicBp: null,
-      allergies: [],
-      otherAllergy: '',
-      aversions: '',
-      preferredProteins: [],
-      otherProtein: '',
+      ...INTAKE_DEFAULTS,
+      ...(draft?.values as DefaultValues<AssessmentInput> | undefined),
     },
   })
+
+  useEffect(() => {
+    const sub = watch((values) => {
+      saveDraft(DRAFT_KEY, {
+        values: sanitizeDraft(values),
+        step: stepRef.current,
+      })
+    })
+    return () => sub.unsubscribe()
+  }, [watch])
+
+  useEffect(() => {
+    // Only save when the step actually changes (getValues keeps the payload
+    // current); value changes are handled by the watch subscription. The
+    // change check also keeps mount (and StrictMode's double-mount) silent,
+    // so no empty draft is created on a pristine visit or after "Start over".
+    if (step === lastSavedStep.current) return
+    lastSavedStep.current = step
+    saveDraft(DRAFT_KEY, { values: sanitizeDraft(getValues()), step })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   const height = watch('height_cm')
   const weight = watch('weight_kg')
@@ -186,6 +229,7 @@ export function Intake() {
           : ['allergies', 'otherAllergy', 'preferredProteins', 'otherProtein', 'aversions']
     const ok = await trigger(fields as (keyof AssessmentInput)[])
     if (!ok) return
+    setShowRestored(false)
     setStep((s) => STEPS[STEPS.findIndex((x) => x.id === s) + 1].id)
   }
 
@@ -217,6 +261,7 @@ export function Intake() {
     } catch {
       // storage unavailable — continue
     }
+    clearDraft(DRAFT_KEY)
     navigate('/intake/success')
     fetch('/api/assessments', {
       method: 'POST',
@@ -241,6 +286,26 @@ export function Intake() {
       </Reveal>
 
       <StepIndicator current={step} />
+
+      {showRestored && (
+        <div
+          className="alert alert-info draft-restore-notice"
+          role="status"
+          style={{ marginTop: 16 }}
+        >
+          <span>We restored your progress from this session.</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              clearDraft(DRAFT_KEY)
+              window.location.reload()
+            }}
+          >
+            Start over
+          </button>
+        </div>
+      )}
 
       <Card>
         <form
@@ -571,9 +636,9 @@ export function Intake() {
             Back
           </Button>
           {step === 'review' ? (
-            <Button type="submit">Submit Assessment</Button>
+            <Button key="submit" type="submit">Submit Assessment</Button>
           ) : (
-            <Button type="button" onClick={next}>Continue</Button>
+            <Button key="continue" type="button" onClick={next}>Continue</Button>
           )}
         </div>
         </form>

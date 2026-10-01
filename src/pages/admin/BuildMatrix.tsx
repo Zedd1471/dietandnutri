@@ -15,8 +15,16 @@ import {
 } from '../../lib/constants'
 import { getMockClients, type ClientRecord } from '../../lib/store'
 import { api } from '../../lib/api'
+import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import type { DayKey, MealType, Schedule, PlanFeatures, CalorieInfo } from '../../lib/types'
 import { Button, Card, Input } from '../../components/ui'
+
+interface MatrixDraft {
+  schedule: Schedule
+  features: PlanFeatures
+  enabledDirectives: string[]
+  customDirectives: string[]
+}
 
 const DEFAULT_FEATURES: PlanFeatures = {
   groceryList: false,
@@ -90,6 +98,7 @@ export function BuildMatrix() {
 
   useEffect(() => {
     let active = true
+    const draft = id ? loadDraft<MatrixDraft>(`build-matrix.${id}`) : null
     ;(async () => {
       try {
         const res = await api<{ client: ClientRecord['client']; assessment: ClientRecord['assessment']; plan: ClientRecord['plan'] }>(
@@ -98,9 +107,12 @@ export function BuildMatrix() {
         if (!active) return
         const record: ClientRecord = { client: res.client, transaction: null, assessment: res.assessment, plan: res.plan }
         setRecord(record)
-        setSchedule(record.plan?.schedule ?? createEmptySchedule())
-        setFeatures((prev) => ({ ...prev, ...(record.plan?.features ?? {}) }))
-        if (record.plan?.directives) {
+        setSchedule(draft?.schedule ?? record.plan?.schedule ?? createEmptySchedule())
+        setFeatures((prev) => ({ ...prev, ...(record.plan?.features ?? {}), ...(draft?.features ?? {}) }))
+        if (draft) {
+          setEnabledDirectives(draft.enabledDirectives)
+          setCustomDirectives(draft.customDirectives)
+        } else if (record.plan?.directives) {
           setEnabledDirectives(record.plan.directives.enabled ?? [...STATIC_CLINICAL_DIRECTIVES])
           setCustomDirectives(record.plan.directives.custom ?? [])
         }
@@ -112,7 +124,12 @@ export function BuildMatrix() {
         if (!active) return
         const found = getMockClients().find((r) => r.client.clientId === id) ?? null
         setRecord(found)
-        setSchedule(found?.plan?.schedule ?? createEmptySchedule())
+        setSchedule(draft?.schedule ?? found?.plan?.schedule ?? createEmptySchedule())
+        if (draft) {
+          setFeatures((prev) => ({ ...prev, ...draft.features }))
+          setEnabledDirectives(draft.enabledDirectives)
+          setCustomDirectives(draft.customDirectives)
+        }
         setSandbox(true)
       } finally {
         if (active) setLoading(false)
@@ -122,6 +139,11 @@ export function BuildMatrix() {
       active = false
     }
   }, [id])
+
+  useEffect(() => {
+    if (loading || !id) return
+    saveDraft(`build-matrix.${id}`, { schedule, features, enabledDirectives, customDirectives })
+  }, [loading, id, schedule, features, enabledDirectives, customDirectives])
 
   const constraints = useMemo(() => {
     const list: string[] = []
@@ -215,6 +237,7 @@ export function BuildMatrix() {
         }),
       })
       setSaved(true)
+      if (id) clearDraft(`build-matrix.${id}`)
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'Could not save the plan.')
     } finally {

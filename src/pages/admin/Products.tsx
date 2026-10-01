@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDraft } from '../../lib/draft'
 import { api, ApiError } from '../../lib/api'
 import { ProductForm } from '../../components/admin/ProductForm'
 import { Reveal } from '../../components/motion'
@@ -24,7 +25,7 @@ export function Products() {
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<(Product) | null>(null)
-  const [newCategory, setNewCategory] = useState('')
+  const [newCategory, setNewCategory] = useDraft('products.new-category', '')
   const [categoryError, setCategoryError] = useState('')
   const [addingCategory, setAddingCategory] = useState(false)
 
