@@ -4,7 +4,7 @@ export const PLANS: Plan[] = [
   {
     id: 'essential',
     name: 'Essential',
-    price: 100,
+    price: 80000,
     billing: 'one-time',
     description: 'A comprehensive nutrition foundation with personalised guidance.',
     features: [
