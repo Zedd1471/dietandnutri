@@ -1189,3 +1189,48 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- PDF Draft Preview Modal ---------- */
+
+.pdf-preview-modal {
+  max-width: min(960px, 94vw) !important;
+  width: 94vw;
+}
+
+.pdf-preview-frame {
+  width: 100%;
+  height: min(72vh, 720px);
+  border: 1px solid var(--color-border, #d4e4dc);
+  border-radius: 10px;
+  background: #fff;
+  margin-top: 12px;
+}
+
+/* ---------- Admin Plan Pricing & Discounts ---------- */
+
+.pricing-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.pricing-admin-card {
+  border: 1px solid var(--color-border, rgba(16, 40, 28, 0.12));
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--well-face, rgba(0, 0, 0, 0.02));
+  display: flex;
+  flex-direction: column;
+}
+
+.pricing-admin-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-surface, rgba(255, 255, 255, 0.6));
+  border: 1px dashed var(--color-border, rgba(16, 40, 28, 0.15));
+  margin-top: 4px;
+}

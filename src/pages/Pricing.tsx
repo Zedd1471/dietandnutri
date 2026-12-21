@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PLANS } from '../lib/constants'
-import type { PlanTier } from '../lib/types'
+import type { Plan, PlanTier } from '../lib/types'
 import { Button, Card, TiltCard } from '../components/ui'
 import { Modal } from '../components/Modal'
 import { Reveal, Stagger, StaggerItem } from '../components/motion'
@@ -11,19 +11,27 @@ interface CheckoutState {
   plan: PlanTier
 }
 
+function getEffectivePrice(plan: Plan): number {
+  if (typeof plan.finalPrice === 'number') return plan.finalPrice
+  const pct = Math.min(99, Math.max(0, plan.discountPercent ?? 0))
+  return Math.round(plan.price * (1 - pct / 100))
+}
+
 function PaystackModal({
   open,
-  plan,
+  selected,
   onClose,
 }: {
   open: boolean
-  plan: PlanTier
+  selected: Plan
   onClose: () => void
 }) {
   const navigate = useNavigate()
   const [processing, setProcessing] = useState(false)
   const [initError, setInitError] = useState('')
-  const selected = PLANS.find((p) => p.id === plan)!
+  const finalPrice = getEffectivePrice(selected)
+  const discountPercent = selected.discountPercent ?? 0
+  const hasDiscount = discountPercent > 0 && finalPrice < selected.price
 
   function requestClose() {
     if (!processing) onClose()
@@ -43,7 +51,7 @@ function PaystackModal({
         JSON.stringify({
           reference: ref,
           plan: selected.id,
-          amount: selected.price,
+          amount: finalPrice,
           clientId: `c-sandbox-${ref.toLowerCase()}`,
         }),
       )
@@ -84,7 +92,18 @@ function PaystackModal({
       title="Checkout"
       subtitle={
         <>
-          {selected.name} plan — <strong>₦{selected.price.toLocaleString()}</strong>
+          {selected.name} plan —{' '}
+          {hasDiscount && (
+            <span className="plan-price-original" style={{ marginRight: 6 }}>
+              ₦{selected.price.toLocaleString()}
+            </span>
+          )}
+          <strong>₦{finalPrice.toLocaleString()}</strong>
+          {hasDiscount && (
+            <span className="plan-discount-inline">
+              {' '}({selected.discountLabel?.trim() || `${discountPercent}% OFF`})
+            </span>
+          )}
         </>
       }
     >
@@ -124,7 +143,7 @@ function PaystackModal({
           Cancel
         </Button>
         <Button onClick={handleConfirm} disabled={processing}>
-          {processing ? 'Processing…' : `Pay ₦${selected.price.toLocaleString()}`}
+          {processing ? 'Processing…' : `Pay ₦${finalPrice.toLocaleString()}`}
         </Button>
       </div>
     </Modal>
@@ -132,11 +151,30 @@ function PaystackModal({
 }
 
 export function Pricing() {
+  const [plans, setPlans] = useState<Plan[]>(PLANS)
   const [checkout, setCheckout] = useState<CheckoutState>({ open: false, plan: 'essential' })
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    let active = true
+    ;(async () => {
+      try {
+        const res = await fetch('/api/plans')
+        if (!res.ok) return
+        const data = (await res.json()) as { plans?: Plan[] }
+        if (active && Array.isArray(data.plans) && data.plans.length > 0) {
+          setPlans(data.plans)
+        }
+      } catch {
+        // Fallback to static PLANS when offline
+      }
+    })()
+    return () => {
+      active = false
+    }
   }, [])
+
+  const selectedPlan = plans.find((p) => p.id === checkout.plan) ?? plans[0]
 
   return (
     <main className="container page">
@@ -153,44 +191,58 @@ export function Pricing() {
       </Reveal>
 
       <Stagger className="grid grid-3" gap={0.12}>
-        {PLANS.map((plan) => (
-          <StaggerItem key={plan.id}>
-            <TiltCard maxTilt={7}>
-              <Card className={`${plan.featured ? 'plan-card featured' : ''} flat`}>
-                {plan.featured && <span className="plan-tag">Most Popular</span>}
-                <h3>{plan.name}</h3>
-                <p className="muted small" style={{ marginTop: 6 }}>
-                  {plan.description}
-                </p>
-                <div className="price" style={{ marginTop: 18 }}>
-                  ₦{plan.price.toLocaleString()}
-                </div>
-                <ul className="plan-list">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 2 }}>
-                        <polyline points="20 6 9 17 4 12"/>
-                      </svg>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button
-                  variant={plan.featured ? 'primary' : 'secondary'}
-                  className="btn-block"
-                  onClick={() => setCheckout({ open: true, plan: plan.id })}
-                >
-                  Select {plan.name}
-                </Button>
-              </Card>
-            </TiltCard>
-          </StaggerItem>
-        ))}
+        {plans.map((plan) => {
+          const finalPrice = getEffectivePrice(plan)
+          const discountPercent = plan.discountPercent ?? 0
+          const hasDiscount = discountPercent > 0 && finalPrice < plan.price
+          const discountText = plan.discountLabel?.trim() || `${discountPercent}% OFF`
+          return (
+            <StaggerItem key={plan.id}>
+              <TiltCard maxTilt={7}>
+                <Card className={`${plan.featured ? 'plan-card featured' : ''} flat`}>
+                  <div className="plan-badges">
+                    {plan.featured && <span className="plan-tag">Most Popular</span>}
+                    {hasDiscount && <span className="plan-discount-badge">{discountText}</span>}
+                  </div>
+                  <h3>{plan.name}</h3>
+                  <p className="muted small" style={{ marginTop: 6 }}>
+                    {plan.description}
+                  </p>
+                  <div className="plan-price-block" style={{ marginTop: 18 }}>
+                    {hasDiscount && (
+                      <div className="plan-price-original">₦{plan.price.toLocaleString()}</div>
+                    )}
+                    <div className="price">
+                      ₦{finalPrice.toLocaleString()}
+                    </div>
+                  </div>
+                  <ul className="plan-list">
+                    {plan.features.map((feature) => (
+                      <li key={feature}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 2 }}>
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    variant={plan.featured ? 'primary' : 'secondary'}
+                    className="btn-block"
+                    onClick={() => setCheckout({ open: true, plan: plan.id })}
+                  >
+                    Select {plan.name}
+                  </Button>
+                </Card>
+              </TiltCard>
+            </StaggerItem>
+          )
+        })}
       </Stagger>
 
       <PaystackModal
         open={checkout.open}
-        plan={checkout.plan}
+        selected={selectedPlan}
         onClose={() => setCheckout({ open: false, plan: 'essential' })}
       />
     </main>

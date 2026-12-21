@@ -8,6 +8,7 @@ interface Product {
   name: string
   price: number
   salePercent: number
+  discountLabel?: string
   image: string
   category: string
 }
@@ -34,7 +35,11 @@ function ProductCard({ product }: { product: Product }) {
     <div className="product-card">
       <div className="product-image-wrap">
         <img src={product.image} alt={product.name} className="product-image" />
-        {onSale && <span className="sale-badge">{product.salePercent}% OFF</span>}
+        {onSale && (
+          <span className="sale-badge">
+            {product.discountLabel?.trim() || `${product.salePercent}% OFF`}
+          </span>
+        )}
       </div>
       <div className="product-info">
         <span className="product-category">{product.category}</span>

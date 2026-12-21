@@ -37,7 +37,98 @@ const generateSchema = z.object({
   directives: z.array(z.string()).optional(),
 })
 
+const dayPreviewSchema = z
+  .object({
+    breakfast: z.string().default(''),
+    lunch: z.string().default(''),
+    dinner: z.string().default(''),
+    snack: z.string().default(''),
+    fruit: z.string().default(''),
+    tea: z.string().default(''),
+  })
+  .default({ breakfast: '', lunch: '', dinner: '', snack: '', fruit: '', tea: '' })
+
+const previewScheduleSchema = z.object({
+  monday: dayPreviewSchema,
+  tuesday: dayPreviewSchema,
+  wednesday: dayPreviewSchema,
+  thursday: dayPreviewSchema,
+  friday: dayPreviewSchema,
+  saturday: dayPreviewSchema,
+  sunday: dayPreviewSchema,
+})
+
+const previewSchema = z.object({
+  clientId: z.string().min(1),
+  schedule: previewScheduleSchema,
+  constraints: z.array(z.string()).default([]),
+  features: featureToggleSchema.optional(),
+  calories: calorieInfoSchema.optional(),
+  directives: z.array(z.string()).optional(),
+})
+
+function resolveAge(calculatedAge?: number | null, dateOfBirth?: string | null): number {
+  if (typeof calculatedAge === 'number' && calculatedAge > 0) return calculatedAge
+  if (!dateOfBirth) return 0
+  const birth = new Date(dateOfBirth)
+  if (Number.isNaN(birth.getTime())) return 0
+  const today = new Date()
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+  return age > 0 && age <= 130 ? age : 0
+}
+
 export const pdfRouter = Router()
+
+pdfRouter.post('/preview-pdf', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured (MONGODB_URI).' })
+      return
+    }
+    const parsed = previewSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const { clientId, schedule, constraints, features, calories } = parsed.data
+
+    const client = await ClientModel.findOne({ clientId }).lean()
+    const assessment = await AssessmentModel.findOne({ clientId }).lean()
+    if (!client || !assessment) {
+      res.status(404).json({ error: 'Client or assessment not found' })
+      return
+    }
+
+    const input: PdfInput = {
+      planId: `preview-${randomUUID().slice(0, 8)}`,
+      client: {
+        fullName: client.fullName,
+        email: client.email,
+        calculated_bmi: assessment.calculated_bmi,
+        calculated_age: resolveAge(assessment.calculated_age, assessment.dateOfBirth),
+      },
+      assessment: {
+        medicalConditions: assessment.medicalConditions ?? [],
+        allergies: assessment.allergies ?? [],
+        preferredProteins: assessment.preferredProteins ?? [],
+      },
+      schedule,
+      constraints,
+      directives: parsed.data.directives ?? [...STATIC_CLINICAL_DIRECTIVES],
+      features: features as Record<string, unknown> | undefined,
+      calories: calories as { bmr?: number; tdee?: number; recommendation?: string } | undefined,
+      planPurpose: derivePlanPurpose(assessment.medicalConditions ?? []),
+      isPreview: true,
+    }
+
+    const pdf = await buildPdf(input)
+    res.json({ pdf: pdf.toString('base64') })
+  } catch (err) {
+    next(err)
+  }
+})
 
 pdfRouter.post('/generate-pdf', requireAuth, async (req, res, next) => {
   try {
@@ -75,7 +166,7 @@ pdfRouter.post('/generate-pdf', requireAuth, async (req, res, next) => {
         fullName: client.fullName,
         email: client.email,
         calculated_bmi: assessment.calculated_bmi,
-        calculated_age: assessment.calculated_age ?? 0,
+        calculated_age: resolveAge(assessment.calculated_age, assessment.dateOfBirth),
       },
       assessment: {
         medicalConditions: assessment.medicalConditions ?? [],

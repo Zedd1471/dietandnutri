@@ -7,6 +7,7 @@ import { TransactionModel } from '../models/Transaction.js'
 import { paystackInitialize, paystackVerify, verifyWebhookSignature } from '../services/paystack.js'
 import { notifyClinician, storeOrderEmail } from '../services/notify.js'
 import { getCallbackUrl } from '../lib/callback.js'
+import { getEffectivePlan } from '../lib/planPricing.js'
 import { hasMongo, hasPaystack } from '../config/env.js'
 
 const initializeSchema = z.object({
@@ -36,16 +37,22 @@ paymentsRouter.post('/initialize', async (req, res, next) => {
       return
     }
     const { email, fullName, phone, plan } = parsed.data
-    const planDef = { essential: 80000, plus: 100000, clinical: 150000 }[plan]
+    const planConfig = await getEffectivePlan(plan)
+    const chargeAmount = planConfig.finalPrice
     const reference = `PSK-${randomUUID().slice(0, 16).toUpperCase()}`
     const clientId = `c-${randomUUID().slice(0, 12)}`
 
     const init = await paystackInitialize({
       email,
-      amount: planDef,
+      amount: chargeAmount,
       reference,
       callbackUrl: getCallbackUrl(req),
-      metadata: { clientId, plan },
+      metadata: {
+        clientId,
+        plan,
+        originalPrice: planConfig.price,
+        discountPercent: planConfig.discountPercent,
+      },
     })
 
     if (!init.status || !init.data) {
@@ -73,7 +80,7 @@ paymentsRouter.post('/initialize', async (req, res, next) => {
       reference,
       clientId,
       planTier: plan,
-      amount: planDef,
+      amount: chargeAmount,
       currency: 'NGN',
       status: 'pending',
     })

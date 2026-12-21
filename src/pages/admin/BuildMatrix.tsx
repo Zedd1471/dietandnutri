@@ -18,6 +18,7 @@ import { api } from '../../lib/api'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import type { DayKey, MealType, Schedule, PlanFeatures, CalorieInfo } from '../../lib/types'
 import { Button, Card, Input } from '../../components/ui'
+import { Modal } from '../../components/Modal'
 
 interface MatrixDraft {
   schedule: Schedule
@@ -60,6 +61,21 @@ function base64ToBlob(base64: string, type = 'application/pdf'): Blob {
   return new Blob([bytes], { type })
 }
 
+function normalizeSchedule(raw?: Partial<Schedule> | null): Schedule {
+  const base = createEmptySchedule()
+  if (!raw) return base
+  for (const day of DAY_KEYS) {
+    const src = raw[day]
+    if (!src) continue
+    for (const meal of MEAL_TYPES) {
+      if (typeof src[meal] === 'string') {
+        base[day][meal] = src[meal]
+      }
+    }
+  }
+  return base
+}
+
 function calculateCalories(
   gender: string,
   age: number,
@@ -92,9 +108,18 @@ export function BuildMatrix() {
   const [newDirective, setNewDirective] = useState('')
   const [calories, setCalories] = useState<CalorieInfo>({ bmr: 0, tdee: 0, recommendation: '' })
   const [generating, setGenerating] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [downloadUrl, setDownloadUrl] = useState('')
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+    }
+  }, [previewUrl])
 
   useEffect(() => {
     let active = true
@@ -107,7 +132,7 @@ export function BuildMatrix() {
         if (!active) return
         const record: ClientRecord = { client: res.client, transaction: null, assessment: res.assessment, plan: res.plan }
         setRecord(record)
-        setSchedule(draft?.schedule ?? record.plan?.schedule ?? createEmptySchedule())
+        setSchedule(normalizeSchedule(draft?.schedule ?? record.plan?.schedule))
         setFeatures((prev) => ({ ...prev, ...(record.plan?.features ?? {}), ...(draft?.features ?? {}) }))
         if (draft) {
           setEnabledDirectives(draft.enabledDirectives)
@@ -124,7 +149,7 @@ export function BuildMatrix() {
         if (!active) return
         const found = getMockClients().find((r) => r.client.clientId === id) ?? null
         setRecord(found)
-        setSchedule(draft?.schedule ?? found?.plan?.schedule ?? createEmptySchedule())
+        setSchedule(normalizeSchedule(draft?.schedule ?? found?.plan?.schedule))
         if (draft) {
           setFeatures((prev) => ({ ...prev, ...draft.features }))
           setEnabledDirectives(draft.enabledDirectives)
@@ -245,6 +270,39 @@ export function BuildMatrix() {
     }
   }
 
+  async function handlePreview() {
+    if (!record) return
+    setPreviewing(true)
+    try {
+      const res = await api<{ pdf?: string }>('/preview-pdf', {
+        method: 'POST',
+        body: JSON.stringify({
+          clientId: record.client.clientId,
+          schedule,
+          constraints,
+          features,
+          calories,
+          directives: [...enabledDirectives, ...customDirectives],
+        }),
+      })
+      if (!res.pdf) {
+        throw new Error('No preview PDF was returned.')
+      }
+      const nextUrl = URL.createObjectURL(base64ToBlob(res.pdf))
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return nextUrl
+      })
+      setPreviewOpen(true)
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : 'PDF preview failed. Check the API server logs.',
+      )
+    } finally {
+      setPreviewing(false)
+    }
+  }
+
   async function handleGenerate() {
     if (!record) return
     const missing: string[] = []
@@ -355,7 +413,7 @@ export function BuildMatrix() {
       <div className="grid grid-2 align-start">
         <Card
           title="7-Day Meal Matrix"
-          subtitle="Map meals from the library to each slot. Empty slots block generation."
+          subtitle="Map meals from the library to each slot. Empty slots block final generation, but you can preview anytime."
         >
           <div style={{ overflowX: 'auto' }}>
             <datalist id="meal-library">
@@ -532,14 +590,20 @@ export function BuildMatrix() {
           </Card>
 
           <Card title="Document">
-            <div className="row" style={{ gap: 10 }}>
+            <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
               <Button onClick={handleSave} disabled={saving} variant="secondary">
                 {saving ? 'Saving…' : 'Save plan'}
+              </Button>
+              <Button onClick={handlePreview} disabled={previewing} variant="secondary">
+                {previewing ? 'Rendering…' : 'Preview PDF'}
               </Button>
               <Button onClick={handleGenerate} disabled={generating} className="btn-block">
                 {generating ? 'Generating…' : 'Generate Document'}
               </Button>
             </div>
+            <p className="small muted" style={{ marginTop: 8 }}>
+              Preview works even when the meal matrix is incomplete and does not save or email the client.
+            </p>
             {saved && (
               <p className="small muted" style={{ marginTop: 8 }}>
                 Plan saved to the registry.
@@ -555,6 +619,30 @@ export function BuildMatrix() {
           </Card>
         </div>
       </div>
+
+      <Modal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title={`Draft Preview · ${record.client.fullName}`}
+        subtitle="Preview only — not saved or sent to the client. Empty meal slots show as —."
+        className="pdf-preview-modal"
+      >
+        {previewUrl && (
+          <iframe
+            src={previewUrl}
+            title="Meal Plan PDF Preview"
+            className="pdf-preview-frame"
+          />
+        )}
+        <div className="row modal-actions" style={{ marginTop: 14 }}>
+          {previewUrl && (
+            <a href={previewUrl} target="_blank" rel="noreferrer" className="btn btn-secondary">
+              Open in new tab
+            </a>
+          )}
+          <Button onClick={() => setPreviewOpen(false)}>Close</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

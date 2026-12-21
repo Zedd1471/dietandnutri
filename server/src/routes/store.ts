@@ -20,12 +20,19 @@ async function activeCategoryNames(): Promise<string[]> {
 const createProductSchema = z.object({
   name: z.string().min(1),
   price: z.number().min(0),
-  salePercent: z.number().min(0).max(100).default(0),
+  salePercent: z.number().int().min(0).max(99).default(0),
+  discountLabel: z.string().trim().max(40).optional().default(''),
   image: z.string().min(1),
   category: z.string().min(1),
 })
 
 const updateProductSchema = createProductSchema.partial()
+
+const bulkPromoSchema = z.object({
+  category: z.string().trim().optional(),
+  salePercent: z.number().int().min(0).max(99),
+  discountLabel: z.string().trim().max(40).optional().default(''),
+})
 
 const initializeOrderSchema = z.object({
   email: z.string().email(),
@@ -79,9 +86,39 @@ adminStoreRouter.post('/products', requireAuth, async (req, res, next) => {
     const product = await ProductModel.create({
       productId,
       ...parsed.data,
+      discountLabel: parsed.data.salePercent > 0 ? parsed.data.discountLabel : '',
       category: parsed.data.category.trim(),
     })
     res.json({ product })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Admin: apply or clear a promo discount across all active products (or one category)
+adminStoreRouter.put('/products/promo', requireAuth, async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured.' })
+      return
+    }
+    const parsed = bulkPromoSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const { category, salePercent, discountLabel } = parsed.data
+    const filter: Record<string, unknown> = { active: true }
+    if (category && category !== 'All') {
+      filter.category = category
+    }
+    const result = await ProductModel.updateMany(filter, {
+      $set: {
+        salePercent,
+        discountLabel: salePercent > 0 ? discountLabel : '',
+      },
+    })
+    res.json({ ok: true, updated: result.modifiedCount, matched: result.matchedCount })
   } catch (err) {
     next(err)
   }
@@ -106,6 +143,9 @@ adminStoreRouter.put('/products/:id', requireAuth, async (req, res, next) => {
         return
       }
       parsed.data.category = parsed.data.category.trim()
+    }
+    if (parsed.data.salePercent === 0) {
+      parsed.data.discountLabel = ''
     }
     const product = await ProductModel.findOneAndUpdate(
       { productId: req.params.id },

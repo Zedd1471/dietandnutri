@@ -1,7 +1,7 @@
 import { Schema, model, type InferSchemaType } from 'mongoose'
 
 const dayScheduleSchema = new Schema(
-  { breakfast: String, lunch: String, dinner: String, snack: String },
+  { breakfast: String, lunch: String, dinner: String, snack: String, fruit: String, tea: String },
   { _id: false },
 )
 

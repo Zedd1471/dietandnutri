@@ -1952,6 +1952,49 @@ a:hover {
   -webkit-text-fill-color: var(--color-text-muted);
 }
 
+.plan-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.plan-badges:empty {
+  display: none;
+}
+
+.plan-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.plan-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plan-price-original {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.plan-discount-inline {
+  color: #ef4444;
+  font-weight: 600;
+}
+
 .plan-list {
   list-style: none;
   padding: 0;

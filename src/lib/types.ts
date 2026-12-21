@@ -114,6 +114,9 @@ export interface Plan {
   id: PlanTier
   name: string
   price: number
+  discountPercent?: number
+  discountLabel?: string
+  finalPrice?: number
   billing: string
   description: string
   features: string[]

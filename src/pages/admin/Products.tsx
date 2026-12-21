@@ -9,6 +9,7 @@ interface Product {
   name: string
   price: number
   salePercent: number
+  discountLabel?: string
   image: string
   category: string
   active: boolean
@@ -28,6 +29,11 @@ export function Products() {
   const [newCategory, setNewCategory] = useDraft('products.new-category', '')
   const [categoryError, setCategoryError] = useState('')
   const [addingCategory, setAddingCategory] = useState(false)
+  const [promoCategory, setPromoCategory] = useState('All')
+  const [promoPercent, setPromoPercent] = useState('0')
+  const [promoLabel, setPromoLabel] = useState('')
+  const [promoBusy, setPromoBusy] = useState(false)
+  const [promoStatus, setPromoStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   async function loadProducts() {
     setLoading(true)
@@ -55,7 +61,7 @@ export function Products() {
     loadCategories()
   }, [])
 
-  async function handleCreate(data: { name: string; price: number; salePercent: number; category: string; image: string }) {
+  async function handleCreate(data: { name: string; price: number; salePercent: number; discountLabel?: string; category: string; image: string }) {
     await api('/admin/products', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -64,7 +70,7 @@ export function Products() {
     loadProducts()
   }
 
-  async function handleUpdate(data: { name: string; price: number; salePercent: number; category: string; image: string }) {
+  async function handleUpdate(data: { name: string; price: number; salePercent: number; discountLabel?: string; category: string; image: string }) {
     if (!editing) return
     await api(`/admin/products/${editing.productId}`, {
       method: 'PUT',
@@ -72,6 +78,57 @@ export function Products() {
     })
     setEditing(null)
     loadProducts()
+  }
+
+  async function handleClearProductDiscount(productId: string) {
+    try {
+      await api(`/admin/products/${productId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ salePercent: 0, discountLabel: '' }),
+      })
+      loadProducts()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not clear discount.')
+    }
+  }
+
+  async function handleBulkPromo(overridePercent?: number) {
+    const pct = overridePercent ?? Math.round(Number(promoPercent || '0'))
+    if (!Number.isFinite(pct) || pct < 0 || pct > 99) {
+      setPromoStatus({ type: 'err', text: 'Discount must be between 0% and 99%.' })
+      return
+    }
+    setPromoBusy(true)
+    setPromoStatus(null)
+    try {
+      const label = pct > 0 ? promoLabel.trim() : ''
+      const res = await api<{ matched: number }>('/admin/products/promo', {
+        method: 'PUT',
+        body: JSON.stringify({
+          category: promoCategory,
+          salePercent: pct,
+          discountLabel: label,
+        }),
+      })
+      if (pct === 0) {
+        setPromoPercent('0')
+        setPromoLabel('')
+      }
+      setPromoStatus({
+        type: 'ok',
+        text: pct > 0
+          ? `Applied ${pct}% promo to ${res.matched} product${res.matched === 1 ? '' : 's'}.`
+          : `Cleared discounts on ${res.matched} product${res.matched === 1 ? '' : 's'}.`,
+      })
+      await loadProducts()
+    } catch (err) {
+      setPromoStatus({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not apply promo.',
+      })
+    } finally {
+      setPromoBusy(false)
+    }
   }
 
   async function handleDelete(productId: string) {
@@ -166,9 +223,19 @@ export function Products() {
                         )}
                         ₦{salePrice.toLocaleString()}
                       </td>
-                      <td>{product.salePercent > 0 ? `${product.salePercent}%` : '—'}</td>
                       <td>
-                        <div className="row" style={{ gap: 8 }}>
+                        {product.salePercent > 0 ? (
+                          <span className="plan-discount-badge">
+                            {product.discountLabel?.trim()
+                              ? `${product.discountLabel.trim()} (${product.salePercent}%)`
+                              : `${product.salePercent}% OFF`}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
@@ -176,6 +243,15 @@ export function Products() {
                           >
                             Edit
                           </button>
+                          {product.salePercent > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => handleClearProductDiscount(product.productId)}
+                            >
+                              Clear sale
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
@@ -193,6 +269,81 @@ export function Products() {
           </div>
         </Reveal>
       )}
+
+      <Reveal>
+        <div className="card category-manager" style={{ marginBottom: 20 }}>
+          <h3>Store Promo Discount</h3>
+          <p className="muted small" style={{ marginTop: 4, marginBottom: 14 }}>
+            Apply a percentage discount and optional promo badge across all NutriStore items or a single category.
+          </p>
+          <div className="pricing-admin-grid" style={{ alignItems: 'end' }}>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label className="label">Applies to</label>
+              <select
+                className="input"
+                value={promoCategory}
+                onChange={(e) => setPromoCategory(e.target.value)}
+              >
+                <option value="All">All products</option>
+                {categoryNames.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label className="label">Discount (%)</label>
+              <input
+                type="number"
+                className="input"
+                min={0}
+                max={99}
+                value={promoPercent}
+                onChange={(e) => setPromoPercent(e.target.value)}
+              />
+            </div>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label className="label">Promo badge label (optional)</label>
+              <input
+                type="text"
+                className="input"
+                maxLength={40}
+                placeholder="e.g. Weekend Promo"
+                value={promoLabel}
+                onChange={(e) => setPromoLabel(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={promoBusy || products.length === 0}
+              onClick={() => handleBulkPromo()}
+            >
+              {promoBusy ? 'Applying…' : 'Apply Promo'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={promoBusy || products.length === 0}
+              onClick={() => handleBulkPromo(0)}
+            >
+              Clear Promos
+            </button>
+          </div>
+          {promoStatus && (
+            <p
+              className="small"
+              style={{
+                marginTop: 10,
+                color: promoStatus.type === 'err' ? 'var(--color-danger, #dc2626)' : 'var(--color-primary)',
+              }}
+            >
+              {promoStatus.text}
+            </p>
+          )}
+        </div>
+      </Reveal>
 
       <Reveal>
         <div className="card category-manager">

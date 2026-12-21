@@ -5,6 +5,7 @@ interface ProductFormData {
   name: string
   price: number
   salePercent: number
+  discountLabel?: string
   category: string
   image: string
 }
@@ -30,6 +31,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
   const [name, setName] = useDraft(`${draftKey}.name`, initial?.name ?? '')
   const [price, setPrice] = useDraft(`${draftKey}.price`, initial?.price ?? 0)
   const [salePercent, setSalePercent] = useDraft(`${draftKey}.salePercent`, initial?.salePercent ?? 0)
+  const [discountLabel, setDiscountLabel] = useDraft(`${draftKey}.discountLabel`, initial?.discountLabel ?? '')
   const [category, setCategory] = useDraft<string>(
     `${draftKey}.category`,
     initial?.category ?? categories[0] ?? '',
@@ -40,7 +42,7 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
   const fileRef = useRef<HTMLInputElement>(null)
 
   function clearProductDraft() {
-    for (const field of ['name', 'price', 'salePercent', 'category', 'image']) {
+    for (const field of ['name', 'price', 'salePercent', 'discountLabel', 'category', 'image']) {
       clearDraft(`${draftKey}.${field}`)
     }
   }
@@ -70,12 +72,20 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
     e.preventDefault()
     if (!name.trim()) { setError('Name is required.'); return }
     if (price <= 0) { setError('Price must be greater than 0.'); return }
+    const pct = Math.min(99, Math.max(0, Math.round(salePercent || 0)))
     if (!category) { setError('Please select a category.'); return }
     if (!image) { setError('Please upload a product image.'); return }
     setError('')
     setSubmitting(true)
     try {
-      await onSubmit({ name: name.trim(), price, salePercent, category, image })
+      await onSubmit({
+        name: name.trim(),
+        price,
+        salePercent: pct,
+        discountLabel: pct > 0 ? discountLabel.trim() : '',
+        category,
+        image,
+      })
       clearProductDraft()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed.')
@@ -111,17 +121,46 @@ export function ProductForm({ initial, categories, onSubmit, onCancel }: Product
               />
             </div>
             <div className="field">
-              <label className="label">Sale %</label>
+              <label className="label">Discount (%)</label>
               <input
                 type="number"
                 className="input"
                 value={salePercent}
-                onChange={(e) => setSalePercent(Number(e.target.value))}
+                onChange={(e) => setSalePercent(Math.min(99, Math.max(0, Number(e.target.value))))}
                 min={0}
-                max={100}
+                max={99}
               />
             </div>
           </div>
+          <div className="field">
+            <label className="label">Promo badge label (optional)</label>
+            <input
+              type="text"
+              className="input"
+              maxLength={40}
+              value={discountLabel}
+              onChange={(e) => setDiscountLabel(e.target.value)}
+              placeholder={salePercent > 0 ? `${salePercent}% OFF` : 'e.g. Launch Offer'}
+            />
+          </div>
+          {price > 0 && (
+            <div className="pricing-admin-preview" style={{ marginBottom: 12 }}>
+              <span className="muted small">Checkout price</span>
+              <div>
+                {salePercent > 0 && (
+                  <span className="plan-price-original" style={{ marginRight: 8 }}>
+                    ₦{price.toLocaleString()}
+                  </span>
+                )}
+                <strong>₦{Math.round(price * (1 - Math.min(99, Math.max(0, salePercent)) / 100)).toLocaleString()}</strong>
+              </div>
+              {salePercent > 0 && (
+                <span className="small" style={{ color: 'var(--color-primary)' }}>
+                  Customer saves ₦{(price - Math.round(price * (1 - Math.min(99, Math.max(0, salePercent)) / 100))).toLocaleString()}
+                </span>
+              )}
+            </div>
+          )}
           <div className="field">
             <label className="label">Category</label>
             <select
