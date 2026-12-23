@@ -7,11 +7,25 @@ const phone = z
   .optional()
   .or(z.literal(''))
 
+function isValidAgeDob(dob: string): boolean {
+  const birth = new Date(dob)
+  if (Number.isNaN(birth.getTime())) return false
+  const today = new Date()
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+  return age >= 1 && age <= 120
+}
+
 export const clientSchema = z.object({
-  fullName: z.string().min(2, 'Full name is required'),
-  email: z.string().email('Enter a valid email address'),
+  fullName: z.string().trim().min(2, 'Full name is required'),
+  email: z.string().trim().email('Enter a valid email address'),
   phone,
-  dateOfBirth: z.string().min(1, 'Date of birth is required'),
+  dateOfBirth: z
+    .string()
+    .trim()
+    .min(1, 'Date of birth is required')
+    .refine(isValidAgeDob, 'Enter a valid date of birth (age must be between 1 and 120)'),
 })
 
 export const anthropometricsSchema = z.object({

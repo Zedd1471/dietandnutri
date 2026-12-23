@@ -2,7 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getMockClients, normalizeClientRecords, type ClientRecord } from '../../lib/store'
 import { api, ApiError } from '../../lib/api'
-import { Badge, Card, Input } from '../../components/ui'
+import { Badge, Button, Card, Field, Input } from '../../components/ui'
+import { Modal } from '../../components/Modal'
+
+const DEFAULT_EMAIL_SUBJECT = 'Your Personalised Nutrition Plan - Diet & NutriPlus'
+
+function buildDefaultEmailMessage(fullName: string): string {
+  const firstName = fullName.trim().split(/\s+/)[0] || 'there'
+  return [
+    `Hello ${firstName},`,
+    '',
+    'Please find attached your personalised 7-day nutrition plan prepared based on your clinical nutrition assessment.',
+    '',
+    'Kindly review the meal schedule alongside the dietary guidelines and clinical directives included in the document. If you experience any challenges or have questions regarding food substitutions or portions, please reply directly to this email or contact me on WhatsApp so we can support you promptly.',
+    '',
+    'Warm regards,',
+  ].join('\n')
+}
 
 function ClientSkeleton() {
   return (
@@ -44,6 +60,57 @@ export function Clients() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
   const [error, setError] = useState('')
+  const [emailTarget, setEmailTarget] = useState<ClientRecord | null>(null)
+  const [emailSubject, setEmailSubject] = useState(DEFAULT_EMAIL_SUBJECT)
+  const [emailMessage, setEmailMessage] = useState('')
+  const [sendingEmail, setSendingEmail] = useState(false)
+  const [emailStatus, setEmailStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  function openEmailModal(record: ClientRecord) {
+    setEmailTarget(record)
+    setEmailSubject(DEFAULT_EMAIL_SUBJECT)
+    setEmailMessage(buildDefaultEmailMessage(record.client.fullName))
+    setEmailStatus(null)
+  }
+
+  function closeEmailModal() {
+    if (sendingEmail) return
+    setEmailTarget(null)
+    setEmailStatus(null)
+  }
+
+  async function handleSendEmail() {
+    if (!emailTarget) return
+    if (!emailSubject.trim() || !emailMessage.trim()) {
+      setEmailStatus({ type: 'err', text: 'Subject and message are required.' })
+      return
+    }
+    setSendingEmail(true)
+    setEmailStatus(null)
+    try {
+      const res = await api<{ ok: boolean; to: string; filename: string }>(
+        `/admin/clients/${emailTarget.client.clientId}/email-plan`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            subject: emailSubject.trim(),
+            message: emailMessage.trim(),
+          }),
+        },
+      )
+      setEmailStatus({
+        type: 'ok',
+        text: `Sent to ${res.to} with ${res.filename} attached.`,
+      })
+    } catch (err) {
+      setEmailStatus({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not send email.',
+      })
+    } finally {
+      setSendingEmail(false)
+    }
+  }
 
   useEffect(() => {
     const q = searchParams.get('q')
@@ -207,7 +274,16 @@ export function Clients() {
                   <strong>{r.client.fullName}</strong>
                   <div className="muted small">{r.client.email}</div>
                 </div>
-                <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+                <div className="row" style={{ gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
+                  {r.plan && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => openEmailModal(r)}
+                    >
+                      Email plan
+                    </button>
+                  )}
                   <Link to={`/admin/build/${r.client.clientId}`} className="btn btn-secondary btn-sm">
                     Build plan
                   </Link>
@@ -244,6 +320,75 @@ export function Clients() {
           ))
         )}
       </div>
+
+      <Modal
+        open={!!emailTarget}
+        onClose={closeEmailModal}
+        title="Email Meal Plan"
+        subtitle={
+          emailTarget
+            ? `To: ${emailTarget.client.fullName} <${emailTarget.client.email}>`
+            : undefined
+        }
+        className="email-plan-modal"
+      >
+        <div className="email-plan-body">
+          <Field label="Subject">
+            <Input
+              type="text"
+              value={emailSubject}
+              onChange={(e) => setEmailSubject(e.target.value)}
+              disabled={sendingEmail}
+            />
+          </Field>
+
+          <Field label="Message">
+            <textarea
+              className="input email-plan-textarea"
+              rows={9}
+              value={emailMessage}
+              onChange={(e) => setEmailMessage(e.target.value)}
+              disabled={sendingEmail}
+            />
+          </Field>
+
+          <div className="email-signature-preview">
+            <div className="muted small" style={{ marginBottom: 4, fontWeight: 600 }}>
+              Signature (appended automatically)
+            </div>
+            <strong>Zainab Ismaila Hamasani</strong>
+            <div className="muted">Registered Dietitian &amp; Clinical Nutritionist</div>
+            <div>Diet &amp; NutriPlus · Yola, Nigeria</div>
+            <div className="muted">
+              Email: info.dietandnutriplus@gmail.com | WhatsApp/Tel: +234 808 999 8106
+            </div>
+            <div className="muted">Website: www.dietandnutriplus.com</div>
+          </div>
+
+          <div className="email-attachment-pill">
+            <span>PDF attached automatically on send</span>
+          </div>
+
+          {emailStatus && (
+            <div
+              className={`alert ${emailStatus.type === 'err' ? 'alert-danger' : 'alert-info'}`}
+              role="status"
+              style={{ margin: 0 }}
+            >
+              {emailStatus.text}
+            </div>
+          )}
+        </div>
+
+        <div className="row modal-actions email-plan-footer">
+          <Button variant="secondary" onClick={closeEmailModal} disabled={sendingEmail}>
+            {emailStatus?.type === 'ok' ? 'Done' : 'Cancel'}
+          </Button>
+          <Button onClick={() => void handleSendEmail()} disabled={sendingEmail}>
+            {sendingEmail ? 'Sending…' : 'Send Email'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }

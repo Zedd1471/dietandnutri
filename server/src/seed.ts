@@ -17,7 +17,7 @@ async function seed() {
   } else {
     await ClinicianModel.create({
       email,
-      name: 'Clinical Team',
+      name: 'Zainab Hamasani',
       role: 'dietitian',
       passwordHash: await bcrypt.hash(env.clinicianPassword, 10),
     })

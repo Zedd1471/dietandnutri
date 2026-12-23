@@ -5,6 +5,13 @@ import { ClientModel } from '../models/Client.js'
 import { TransactionModel } from '../models/Transaction.js'
 import { AssessmentModel } from '../models/Assessment.js'
 import { PlanModel } from '../models/Plan.js'
+import { buildPdf, derivePlanPurpose, type PdfInput } from '../services/pdf.js'
+import {
+  PLAN_EMAIL_DEFAULT_SUBJECT,
+  buildDefaultPlanEmailBody,
+  sendPlanEmailToClient,
+} from '../services/notify.js'
+import { STATIC_CLINICAL_DIRECTIVES } from '../lib/constants.js'
 import { requireAuth } from '../middleware/auth.js'
 import { hasMongo } from '../config/env.js'
 
@@ -259,6 +266,128 @@ adminRouter.put('/clients/:id/plan', async (req, res, next) => {
       calories: plan.calories,
       directives: plan.directives,
     })
+  } catch (err) {
+    next(err)
+  }
+})
+
+const emailPlanSchema = z.object({
+  subject: z.string().trim().min(1, 'Subject is required').max(180).optional(),
+  message: z.string().trim().min(1, 'Message is required').max(5000).optional(),
+})
+
+function resolveAge(calculatedAge?: number | null, dateOfBirth?: string | null): number {
+  if (typeof calculatedAge === 'number' && calculatedAge > 0) return calculatedAge
+  if (!dateOfBirth) return 0
+  const birth = new Date(dateOfBirth)
+  if (Number.isNaN(birth.getTime())) return 0
+  const today = new Date()
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+  return age > 0 && age <= 130 ? age : 0
+}
+
+function deriveClinicalConstraints(conditions: string[], bmi: number): string[] {
+  const list: string[] = []
+  if (conditions.includes('Hypertension') || conditions.includes('Prediabetes')) {
+    list.push('Restrict oil to 2-3 tbsp canola/olive oil daily')
+    list.push('Limit sodium to < 2000 mg/day')
+  }
+  if (conditions.includes('High Cholesterol')) {
+    list.push('Prioritise unsaturated fats; limit egg yolks to 3/week')
+  }
+  if (conditions.includes('PCOS')) {
+    list.push('Keep glycaemic load low; pair carbs with protein')
+  }
+  if (conditions.includes('Gout')) {
+    list.push('Avoid organ meats and limit purine-rich seafood')
+  }
+  if (bmi >= 30) {
+    list.push('Portion cap: proteins at palm-size, carbs at fist-size')
+  }
+  return list
+}
+
+adminRouter.post('/clients/:id/email-plan', async (req, res, next) => {
+  try {
+    if (!hasMongo) {
+      res.status(503).json({ error: 'Database not configured (MONGODB_URI).' })
+      return
+    }
+    const parsed = emailPlanSchema.safeParse(req.body ?? {})
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0].message })
+      return
+    }
+    const [client, assessment, plan] = await Promise.all([
+      ClientModel.findOne({ clientId: req.params.id }).lean(),
+      AssessmentModel.findOne({ clientId: req.params.id }).lean(),
+      PlanModel.findOne({ clientId: req.params.id }).lean(),
+    ])
+    if (!client) {
+      res.status(404).json({ error: 'Client not found.' })
+      return
+    }
+    if (!client.email || !client.email.includes('@')) {
+      res.status(400).json({ error: 'Client does not have a valid email address on file.' })
+      return
+    }
+    if (!assessment) {
+      res.status(400).json({ error: 'Client assessment is required before emailing a plan.' })
+      return
+    }
+    if (!plan) {
+      res.status(400).json({ error: 'Save or draft a meal plan before emailing the client.' })
+      return
+    }
+
+    const conditions = assessment.medicalConditions ?? []
+    const directivesObj = plan.directives as { enabled?: string[]; custom?: string[] } | undefined
+    const hasCustomDirectives = Boolean(
+      directivesObj && ((directivesObj.enabled?.length ?? 0) > 0 || (directivesObj.custom?.length ?? 0) > 0),
+    )
+    const directives = hasCustomDirectives
+      ? [...(directivesObj?.enabled ?? []), ...(directivesObj?.custom ?? [])]
+      : [...STATIC_CLINICAL_DIRECTIVES]
+
+    const pdfInput: PdfInput = {
+      planId: plan.planId,
+      client: {
+        fullName: client.fullName,
+        email: client.email,
+        calculated_bmi: assessment.calculated_bmi,
+        calculated_age: resolveAge(assessment.calculated_age, assessment.dateOfBirth),
+      },
+      assessment: {
+        medicalConditions: conditions,
+        allergies: assessment.allergies ?? [],
+        preferredProteins: assessment.preferredProteins ?? [],
+      },
+      schedule: toSchedule(plan.schedule),
+      constraints: deriveClinicalConstraints(conditions, assessment.calculated_bmi),
+      directives,
+      features: (plan.features ?? undefined) as Record<string, unknown> | undefined,
+      calories: (plan.calories ?? undefined) as { bmr?: number; tdee?: number; recommendation?: string } | undefined,
+      planPurpose: derivePlanPurpose(conditions),
+      isPreview: false,
+    }
+
+    const pdfBuffer = await buildPdf(pdfInput)
+    const safeName = client.fullName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Client'
+    const pdfFilename = `Diet_and_NutriPlus_Meal_Plan_${safeName}.pdf`
+    const subject = parsed.data.subject || PLAN_EMAIL_DEFAULT_SUBJECT
+    const message = parsed.data.message || buildDefaultPlanEmailBody(client.fullName)
+
+    await sendPlanEmailToClient({
+      to: client.email,
+      subject,
+      message,
+      pdfBuffer,
+      pdfFilename,
+    })
+
+    res.json({ ok: true, to: client.email, filename: pdfFilename })
   } catch (err) {
     next(err)
   }

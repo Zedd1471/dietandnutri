@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { getToken, logoutAdmin } from '../lib/auth'
-import { isApiAvailable, api } from '../lib/api'
+import { api } from '../lib/api'
 import { followUpDaysLabel, type FollowUpClient } from '../lib/followUps'
 import { useCart } from '../lib/CartContext'
 import { AnimatedOutlet } from './motion'
@@ -23,6 +23,7 @@ import {
 import brandLogo from '../assets/DN logo.png'
 import shoppingBagImg from '../assets/shopping-bag.png'
 import cartImg from '../assets/cart.png'
+import '../dashboard.css'
 
 function useScrolled(threshold = 8): boolean {
   const [scrolled, setScrolled] = useState(false)
@@ -158,11 +159,13 @@ const ADMIN_NAV = [
 function readAdminProfile(): { name: string; email: string } {
   try {
     const token = getToken()
-    if (!token) return { name: 'Admin', email: '' }
+    if (!token) return { name: 'Zainab Hamasani', email: '' }
     const payload = JSON.parse(atob(token.split('.')[1])) as { name?: string; email?: string }
-    return { name: payload.name || 'Admin', email: payload.email || '' }
+    const rawName = payload.name?.trim()
+    const name = !rawName || rawName.toLowerCase() === 'clinical team' ? 'Zainab Hamasani' : rawName
+    return { name, email: payload.email || '' }
   } catch {
-    return { name: 'Admin', email: '' }
+    return { name: 'Zainab Hamasani', email: '' }
   }
 }
 
@@ -183,7 +186,6 @@ export function AdminLayout() {
   const location = useLocation()
   const profile = useMemo(readAdminProfile, [])
   const [searchTerm, setSearchTerm] = useState('')
-  const [online, setOnline] = useState<boolean | null>(null)
   const [followUps, setFollowUps] = useState<FollowUpClient[]>([])
   const [bellOpen, setBellOpen] = useState(false)
   const bellRef = useRef<HTMLDivElement>(null)
@@ -198,16 +200,6 @@ export function AdminLayout() {
       }),
     [],
   )
-
-  useEffect(() => {
-    let active = true
-    void isApiAvailable().then((ok) => {
-      if (active) setOnline(ok)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
 
   const loadFollowUps = useCallback(async () => {
     try {
@@ -306,12 +298,6 @@ export function AdminLayout() {
             />
           </form>
           <div className="topbar-spacer" />
-          <span
-            className={`topbar-pill${online ? ' is-live' : ''}`}
-            data-state={online === null ? 'checking' : online ? 'live' : 'sandbox'}
-          >
-            {online === null ? 'Checking…' : online ? 'Live' : 'Sandbox'}
-          </span>
           <time className="topbar-date">{dateLabel}</time>
           <div className="topbar-bell" ref={bellRef}>
             <button

@@ -179,3 +179,97 @@ export async function sendToClient(email: string, subject: string, html: string)
     return false
   }
 }
+
+export const PLAN_EMAIL_DEFAULT_SUBJECT = 'Your Personalised Nutrition Plan - Diet & NutriPlus'
+
+export function extractFirstName(fullName: string): string {
+  const first = fullName.trim().split(/\s+/)[0]
+  return first || 'there'
+}
+
+export function buildDefaultPlanEmailBody(fullName: string): string {
+  const firstName = extractFirstName(fullName)
+  return [
+    `Hello ${firstName},`,
+    '',
+    'Please find attached your personalised 7-day nutrition plan prepared based on your clinical nutrition assessment.',
+    '',
+    'Kindly review the meal schedule alongside the dietary guidelines and clinical directives included in the document. If you experience any challenges or have questions regarding food substitutions or portions, please reply directly to this email or contact me on WhatsApp so we can support you promptly.',
+    '',
+    'Warm regards,',
+  ].join('\n')
+}
+
+export const DIETITIAN_SIGNATURE_TEXT = [
+  'Zainab Ismaila Hamasani',
+  'Registered Dietitian & Clinical Nutritionist',
+  'Diet & NutriPlus · Yola, Nigeria',
+  'Email: info.dietandnutriplus@gmail.com | WhatsApp/Tel: +234 808 999 8106',
+  'Website: www.dietandnutriplus.com',
+].join('\n')
+
+function buildPlanEmailHtml(messageText: string): string {
+  const paragraphs = messageText
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map(
+      (p) =>
+        `<p style="font-size:15px;line-height:1.65;margin:0 0 14px;color:#1f2937">${esc(p).replace(/\n/g, '<br/>')}</p>`,
+    )
+    .join('')
+
+  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;color:#1f2937;background:#ffffff;padding:8px 0">
+<div style="border-top:4px solid #14532d;padding-top:20px">
+${paragraphs}
+<div style="margin-top:22px;padding-top:16px;border-top:1px solid #e2e8e4">
+  <p style="margin:0;font-size:15px;font-weight:700;color:#14532d">Zainab Ismaila Hamasani</p>
+  <p style="margin:2px 0 6px;font-size:13px;font-style:italic;color:#4b5563">Registered Dietitian &amp; Clinical Nutritionist</p>
+  <p style="margin:0 0 4px;font-size:13px;color:#374151">Diet &amp; NutriPlus &middot; Yola, Nigeria</p>
+  <p style="margin:0 0 4px;font-size:13px;color:#374151">
+    Email: <a href="mailto:info.dietandnutriplus@gmail.com" style="color:#1a7f5a;text-decoration:none">info.dietandnutriplus@gmail.com</a>
+    &nbsp;|&nbsp;
+    WhatsApp/Tel: <a href="https://wa.me/2348089998106" style="color:#1a7f5a;text-decoration:none">+234 808 999 8106</a>
+  </p>
+  <p style="margin:0;font-size:13px;color:#374151">
+    Website: <a href="https://www.dietandnutriplus.com" style="color:#1a7f5a;text-decoration:none">www.dietandnutriplus.com</a>
+  </p>
+</div>
+</div>
+</div>`
+}
+
+export interface SendPlanEmailParams {
+  to: string
+  subject: string
+  message: string
+  pdfBuffer: Buffer
+  pdfFilename: string
+}
+
+export async function sendPlanEmailToClient(params: SendPlanEmailParams): Promise<void> {
+  const t = getTransporter()
+  if (!t) {
+    throw new Error('SMTP is not configured on the server (SMTP_USER / SMTP_APP_PASSWORD).')
+  }
+  const html = buildPlanEmailHtml(params.message)
+  const text = `${params.message.trim()}\n\n${DIETITIAN_SIGNATURE_TEXT}`
+
+  await t.sendMail({
+    from: `"Diet & NutriPlus" <${env.smtpUser}>`,
+    replyTo: notifyRecipient(),
+    to: params.to,
+    subject: params.subject,
+    text,
+    html,
+    attachments: [
+      {
+        filename: params.pdfFilename,
+        content: params.pdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  })
+  console.log('[notify] plan email with PDF sent:', params.to, params.subject)
+}

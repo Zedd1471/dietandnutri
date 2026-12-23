@@ -10,15 +10,15 @@ import { hasMongo } from '../config/env.js'
 const assessmentSchema = z.object({
   clientId: z.string().min(1),
   reference: z.string().optional(),
-  fullName: z.string().min(1),
-  email: z.string().email(),
+  fullName: z.string().trim().min(2, 'Full name is required'),
+  email: z.string().trim().email('A valid email address is required'),
   phone: z.string().optional(),
-  dateOfBirth: z.string().optional(),
+  dateOfBirth: z.string().trim().min(1, 'Date of birth is required'),
   gender: z.enum(['male', 'female', 'other']).optional(),
   height_cm: z.number().min(1),
   weight_kg: z.number().min(1),
   calculated_bmi: z.number().optional(),
-  calculated_age: z.number().int().min(0).max(130).optional(),
+  calculated_age: z.number().int().min(1).max(120).optional(),
   systolicBp: z.number().nullable().optional(),
   diastolicBp: z.number().nullable().optional(),
   medicalConditions: z.array(z.string()).default([]),
@@ -66,7 +66,11 @@ assessmentsRouter.post('/', async (req, res, next) => {
     const bmi =
       data.calculated_bmi ??
       Math.round((data.weight_kg / Math.pow(data.height_cm / 100, 2)) * 10) / 10
-    const calculatedAge = computeAgeFromDob(data.dateOfBirth) ?? data.calculated_age ?? 0
+    const calculatedAge = computeAgeFromDob(data.dateOfBirth) ?? data.calculated_age ?? null
+    if (calculatedAge === null || calculatedAge < 1 || calculatedAge > 120) {
+      res.status(400).json({ error: 'A valid date of birth (age between 1 and 120) is required.' })
+      return
+    }
 
     const assessmentId = `a-${randomUUID().slice(0, 12)}`
     const prior = await AssessmentModel.exists({ clientId: data.clientId })
