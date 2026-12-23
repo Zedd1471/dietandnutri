@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { getMockClients, normalizeClientRecords, type ClientRecord } from '../../lib/store'
 import { api, ApiError } from '../../lib/api'
 import { Badge, Button, Card, Field, Input } from '../../components/ui'
@@ -64,7 +65,12 @@ export function Clients() {
   const [emailSubject, setEmailSubject] = useState(DEFAULT_EMAIL_SUBJECT)
   const [emailMessage, setEmailMessage] = useState('')
   const [sendingEmail, setSendingEmail] = useState(false)
-  const [emailStatus, setEmailStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [emailStatus, setEmailStatus] = useState<{
+    type: 'ok' | 'err'
+    text: string
+    to?: string
+    filename?: string
+  } | null>(null)
 
   function openEmailModal(record: ClientRecord) {
     setEmailTarget(record)
@@ -101,6 +107,8 @@ export function Clients() {
       setEmailStatus({
         type: 'ok',
         text: `Sent to ${res.to} with ${res.filename} attached.`,
+        to: res.to,
+        filename: res.filename,
       })
     } catch (err) {
       setEmailStatus({
@@ -324,7 +332,7 @@ export function Clients() {
       <Modal
         open={!!emailTarget}
         onClose={closeEmailModal}
-        title="Email Meal Plan"
+        title={emailStatus?.type === 'ok' ? 'Email Sent' : 'Email Meal Plan'}
         subtitle={
           emailTarget
             ? `To: ${emailTarget.client.fullName} <${emailTarget.client.email}>`
@@ -332,62 +340,112 @@ export function Clients() {
         }
         className="email-plan-modal"
       >
-        <div className="email-plan-body">
-          <Field label="Subject">
-            <Input
-              type="text"
-              value={emailSubject}
-              onChange={(e) => setEmailSubject(e.target.value)}
-              disabled={sendingEmail}
-            />
-          </Field>
-
-          <Field label="Message">
-            <textarea
-              className="input email-plan-textarea"
-              rows={9}
-              value={emailMessage}
-              onChange={(e) => setEmailMessage(e.target.value)}
-              disabled={sendingEmail}
-            />
-          </Field>
-
-          <div className="email-signature-preview">
-            <div className="muted small" style={{ marginBottom: 4, fontWeight: 600 }}>
-              Signature (appended automatically)
-            </div>
-            <strong>Zainab Ismaila Hamasani</strong>
-            <div className="muted">Registered Dietitian &amp; Clinical Nutritionist</div>
-            <div>Diet &amp; NutriPlus · Yola, Nigeria</div>
-            <div className="muted">
-              Email: info.dietandnutriplus@gmail.com | WhatsApp/Tel: +234 808 999 8106
-            </div>
-            <div className="muted">Website: www.dietandnutriplus.com</div>
-          </div>
-
-          <div className="email-attachment-pill">
-            <span>PDF attached automatically on send</span>
-          </div>
-
-          {emailStatus && (
-            <div
-              className={`alert ${emailStatus.type === 'err' ? 'alert-danger' : 'alert-info'}`}
-              role="status"
-              style={{ margin: 0 }}
+        {emailStatus?.type === 'ok' ? (
+          <>
+            <motion.div
+              className="email-sent-confirmation"
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
-              {emailStatus.text}
+              <motion.div
+                className="email-sent-badge"
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.04 }}
+                aria-hidden="true"
+              >
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                  <motion.path
+                    d="M5 13l4 4L19 7"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.38, delay: 0.16, ease: 'easeOut' }}
+                  />
+                </svg>
+              </motion.div>
+              <h4>Meal plan sent!</h4>
+              <p className="muted">
+                Delivered to <strong>{emailTarget?.client.fullName}</strong> (
+                <code>{emailStatus.to}</code>)
+              </p>
+              {emailStatus.filename && (
+                <div className="email-attachment-pill" style={{ alignSelf: 'center', marginTop: 4 }}>
+                  <span>Attached: {emailStatus.filename}</span>
+                </div>
+              )}
+            </motion.div>
+            <div className="row modal-actions email-plan-footer">
+              <Button variant="secondary" onClick={() => setEmailStatus(null)}>
+                Send again
+              </Button>
+              <Button onClick={closeEmailModal}>Done</Button>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <div className="email-plan-body">
+              <Field label="Subject">
+                <Input
+                  type="text"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  disabled={sendingEmail}
+                />
+              </Field>
 
-        <div className="row modal-actions email-plan-footer">
-          <Button variant="secondary" onClick={closeEmailModal} disabled={sendingEmail}>
-            {emailStatus?.type === 'ok' ? 'Done' : 'Cancel'}
-          </Button>
-          <Button onClick={() => void handleSendEmail()} disabled={sendingEmail}>
-            {sendingEmail ? 'Sending…' : 'Send Email'}
-          </Button>
-        </div>
+              <Field label="Message">
+                <textarea
+                  className="input email-plan-textarea"
+                  rows={9}
+                  value={emailMessage}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  disabled={sendingEmail}
+                />
+              </Field>
+
+              <div className="email-signature-preview">
+                <div className="muted small" style={{ marginBottom: 4, fontWeight: 600 }}>
+                  Signature (appended automatically)
+                </div>
+                <strong>Zainab Ismaila Hamasani</strong>
+                <div className="muted">Registered Dietitian &amp; Clinical Nutritionist</div>
+                <div>Diet &amp; NutriPlus · Yola, Nigeria</div>
+                <div className="muted">
+                  Email: info.dietandnutriplus@gmail.com | WhatsApp/Tel: +234 808 999 8106
+                </div>
+                <div className="muted">Website: www.dietandnutriplus.com</div>
+              </div>
+
+              <div className="email-attachment-pill">
+                <span>PDF attached automatically on send</span>
+              </div>
+            </div>
+
+            {emailStatus?.type === 'err' && (
+              <div
+                className="alert alert-danger"
+                role="alert"
+                style={{ margin: '12px 0 0', flexShrink: 0 }}
+              >
+                {emailStatus.text}
+              </div>
+            )}
+
+            <div className="row modal-actions email-plan-footer">
+              <Button variant="secondary" onClick={closeEmailModal} disabled={sendingEmail}>
+                Cancel
+              </Button>
+              <Button onClick={() => void handleSendEmail()} disabled={sendingEmail}>
+                {sendingEmail ? 'Sending…' : 'Send Email'}
+              </Button>
+            </div>
+          </>
+        )}
       </Modal>
     </div>
   )
